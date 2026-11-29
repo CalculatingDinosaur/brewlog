@@ -1,0 +1,7 @@
+# previews can contain personal data — never commit them
+*preview*.html
+demo.html
+# personal data folders
+data/
+BrewLog/
+__pycache__/

@@ -1,0 +1,90 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "BrewLog water",
+  "type": "object",
+  "properties": {
+    "default": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "profiles": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "history": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "properties": {
+                "ca": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "mg": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "na": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "cl": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "so4": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "alkalinity_caco3": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "ca",
+                "mg",
+                "na",
+                "cl",
+                "so4",
+                "alkalinity_caco3"
+              ],
+              "additionalProperties": true
+            }
+          }
+        },
+        "required": [
+          "id",
+          "history"
+        ],
+        "additionalProperties": true
+      }
+    }
+  },
+  "required": [
+    "profiles"
+  ],
+  "additionalProperties": true
+}

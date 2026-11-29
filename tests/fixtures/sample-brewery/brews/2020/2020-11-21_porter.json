@@ -1,0 +1,39 @@
+{
+  "schema": "brewlog/brew@2",
+  "id": "2020-11-21_porter",
+  "name": "Porter",
+  "version": null,
+  "date": "2020-11-21",
+  "status": "brewed",
+  "system": "sample-system",
+  "recipe": null,
+  "water": {},
+  "mash": {},
+  "lauter": {},
+  "boil": {
+    "additions": []
+  },
+  "knockout": {
+    "gal": 5
+  },
+  "efficiency": {
+    "mash_pct": null,
+    "brewhouse_pct": null
+  },
+  "yeast": {
+    "lag_h": null,
+    "source": null
+  },
+  "fermentation": {
+    "events": []
+  },
+  "timeline": [],
+  "notes": [],
+  "batch": 6,
+  "favorite": false,
+  "source": {
+    "kind": "import",
+    "imported_at": null,
+    "beerxml_name": null
+  }
+}

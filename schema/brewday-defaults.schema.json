@@ -1,0 +1,203 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "BrewLog brew-day defaults",
+  "type": "object",
+  "properties": {
+    "ratio_qt_lb": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "sparge_temp_f": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "sparge_gal": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "pitch_rate_m_per_ml_p": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "thermal_mass_by_grain_temp_f": {
+      "type": "array",
+      "items": {
+        "type": "array",
+        "prefixItems": [
+          {
+            "type": "number"
+          },
+          {
+            "type": "number"
+          }
+        ],
+        "minItems": 2,
+        "maxItems": 2
+      }
+    },
+    "standard_additions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "amount": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "time_min": {
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "additionalProperties": true
+      }
+    },
+    "events": {
+      "type": "array",
+      "description": "Brew-day steps in order: a type the app understands and the label you see",
+      "items": {
+        "type": "object",
+        "required": [
+          "type",
+          "label"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "enum": [
+              "heat_strike",
+              "strike_ready",
+              "mash_in",
+              "mash_check",
+              "infusion",
+              "decoction",
+              "vorlauf",
+              "runnings",
+              "heat_sparge",
+              "sparge_ready",
+              "sparge_start",
+              "sparge_end",
+              "heat_boil",
+              "boil_start",
+              "boil_pause",
+              "hop_addition",
+              "whirlpool_start",
+              "whirlpool_end",
+              "flameout",
+              "chill_start",
+              "chill_end",
+              "transfer_start",
+              "transfer_end",
+              "pitch",
+              "clean_end",
+              "other"
+            ]
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "name_aliases": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      },
+      "description": "spelling variants folded together when matching rebrews, e.g. {\"colour\": \"Color\"}"
+    },
+    "gravity": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Which unit gravity boxes open on, and the refractometer correction",
+      "properties": {
+        "brewday_unit": {
+          "enum": [
+            "sg",
+            "plato",
+            "brix"
+          ]
+        },
+        "after_unit": {
+          "enum": [
+            "sg",
+            "plato",
+            "brix"
+          ]
+        },
+        "refractometer_wcf": {
+          "type": "number",
+          "minimum": 0.9,
+          "maximum": 1.2
+        }
+      }
+    },
+    "sugars": {
+      "type": "array",
+      "maxItems": 30,
+      "description": "Sugars offered when a boil is heading low",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "ppg"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "ppg": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 60
+          },
+          "show": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "card_order": {
+      "enum": [
+        "stage",
+        "fixed"
+      ]
+    },
+    "yeast_count": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "dilution": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "factor": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      }
+    }
+  },
+  "additionalProperties": true
+}

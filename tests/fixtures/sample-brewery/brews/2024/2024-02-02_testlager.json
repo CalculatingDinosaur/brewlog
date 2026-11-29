@@ -1,0 +1,37 @@
+{
+  "schema": "brewlog/brew@2",
+  "id": "2024-02-02_testlager",
+  "name": "Test Lager",
+  "version": null,
+  "date": "2024-02-02",
+  "status": "planned",
+  "system": "sample-system",
+  "recipe": null,
+  "water": {},
+  "mash": {},
+  "lauter": {},
+  "boil": {
+    "additions": []
+  },
+  "knockout": {},
+  "efficiency": {
+    "mash_pct": null,
+    "brewhouse_pct": null
+  },
+  "yeast": {
+    "lag_h": null,
+    "source": null
+  },
+  "fermentation": {
+    "events": []
+  },
+  "timeline": [],
+  "notes": [],
+  "batch": null,
+  "favorite": false,
+  "source": {
+    "kind": "import",
+    "imported_at": null,
+    "beerxml_name": null
+  }
+}

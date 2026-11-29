@@ -1,0 +1,39 @@
+{
+  "schema": "brewlog/brew@2",
+  "id": "2021-05-08_amber",
+  "name": "Amber",
+  "version": null,
+  "date": "2021-05-08",
+  "status": "brewed",
+  "system": "sample-system",
+  "recipe": null,
+  "water": {},
+  "mash": {},
+  "lauter": {},
+  "boil": {
+    "additions": []
+  },
+  "knockout": {
+    "gal": 5
+  },
+  "efficiency": {
+    "mash_pct": null,
+    "brewhouse_pct": null
+  },
+  "yeast": {
+    "lag_h": null,
+    "source": null
+  },
+  "fermentation": {
+    "events": []
+  },
+  "timeline": [],
+  "notes": [],
+  "batch": 7,
+  "favorite": false,
+  "source": {
+    "kind": "import",
+    "imported_at": null,
+    "beerxml_name": null
+  }
+}

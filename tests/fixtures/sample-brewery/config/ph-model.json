@@ -1,0 +1,36 @@
+{
+  "schema": "brewlog/ph-model@1",
+  "enabled": true,
+  "target_ph": 5.4,
+  "use_calibration": true,
+  "manual_offset": 0,
+  "excluded_brews": [],
+  "included_brews": [],
+  "malts": {
+    "base": {
+      "pHdi_at_2L": 5.72,
+      "pHdi_per_L_to_10": -0.03,
+      "pHdi_per_L_above_10": -0.008,
+      "buffer": 40
+    },
+    "crystal": {
+      "pHdi_intercept": 5.22,
+      "pHdi_per_L": -0.00504,
+      "buffer": 55
+    },
+    "roast": {
+      "pHdi": 4.6,
+      "buffer": 60
+    },
+    "adjunct": {
+      "pHdi": 6.0,
+      "buffer": 15
+    },
+    "acid": {
+      "lactic_pct": 2.0,
+      "buffer": 40
+    }
+  },
+  "lactic_meq_per_ml": 11.8,
+  "chalk_effectiveness": 0.5
+}

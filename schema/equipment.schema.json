@@ -1,0 +1,195 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "BrewLog equipment",
+  "type": "object",
+  "properties": {
+    "default": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "systems": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "boil_size_gal": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "batch_size_gal": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "evap_rate_pct_per_hr": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 60
+          },
+          "cooling_loss_pct": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "trub_chiller_loss_gal": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "use_learned": {
+            "type": "object",
+            "additionalProperties": false,
+            "description": "Which learned numbers the app uses for this profile instead of its own",
+            "properties": {
+              "boil_off": {
+                "type": "boolean"
+              },
+              "kettle_loss": {
+                "type": "boolean"
+              },
+              "thermal_mass": {
+                "type": "boolean"
+              }
+            }
+          },
+          "inherits": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "from"
+            ],
+            "description": "After an equipment change: keep learning these values from the profile this one replaced",
+            "properties": {
+              "from": {
+                "type": "string"
+              },
+              "values": {
+                "type": "array",
+                "items": {
+                  "enum": [
+                    "boil_off",
+                    "kettle_loss",
+                    "thermal_mass",
+                    "mash_eff",
+                    "house_eff"
+                  ]
+                }
+              }
+            }
+          },
+          "thermal_mass_by_grain_temp_f": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "prefixItems": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "minItems": 2,
+              "maxItems": 2
+            }
+          },
+          "type": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "\"automated\" for machines that run the mash and boil themselves"
+          },
+          "sparge": {
+            "enum": [
+              "fly",
+              "batch",
+              "none"
+            ]
+          },
+          "grain_absorption_gal_per_lb": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 0.5
+          },
+          "events": {
+            "type": "array",
+            "description": "This equipment's own brew-day steps (else the shared list)",
+            "items": {
+              "type": "object",
+              "required": [
+                "type",
+                "label"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "type": {
+                  "enum": [
+                    "heat_strike",
+                    "strike_ready",
+                    "mash_in",
+                    "mash_check",
+                    "infusion",
+                    "decoction",
+                    "vorlauf",
+                    "runnings",
+                    "heat_sparge",
+                    "sparge_ready",
+                    "sparge_start",
+                    "sparge_end",
+                    "heat_boil",
+                    "boil_start",
+                    "boil_pause",
+                    "hop_addition",
+                    "whirlpool_start",
+                    "whirlpool_end",
+                    "flameout",
+                    "chill_start",
+                    "chill_end",
+                    "transfer_start",
+                    "transfer_end",
+                    "pitch",
+                    "clean_end",
+                    "other"
+                  ]
+                },
+                "label": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "additionalProperties": true
+      }
+    }
+  },
+  "required": [
+    "systems"
+  ],
+  "additionalProperties": true
+}

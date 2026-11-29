@@ -1,0 +1,41 @@
+{
+  "schema": "brewlog/brew@2",
+  "id": "2026-01-10_winterwarmer",
+  "name": "Winter Warmer",
+  "version": null,
+  "date": "2026-01-10",
+  "status": "brewed",
+  "system": "sample-system",
+  "recipe": null,
+  "water": {},
+  "mash": {},
+  "lauter": {},
+  "boil": {
+    "additions": []
+  },
+  "knockout": {
+    "gal": 5
+  },
+  "efficiency": {
+    "mash_pct": null,
+    "brewhouse_pct": null
+  },
+  "yeast": {
+    "lag_h": null,
+    "source": null
+  },
+  "fermentation": {
+    "events": []
+  },
+  "timeline": [],
+  "notes": [
+    "Spiced with orange peel and cinnamon at flameout."
+  ],
+  "batch": 13,
+  "favorite": true,
+  "source": {
+    "kind": "import",
+    "imported_at": null,
+    "beerxml_name": null
+  }
+}

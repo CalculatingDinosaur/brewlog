@@ -1,0 +1,34 @@
+{
+  "schema": "brewlog/water@1",
+  "default": "tap",
+  "profiles": [
+    {
+      "id": "tap",
+      "name": "Sample tap water",
+      "history": [
+        {
+          "valid_from": "2020-01-01",
+          "valid_to": "2024-12-31",
+          "ca": 35,
+          "mg": 8,
+          "na": 15,
+          "cl": 20,
+          "so4": 25,
+          "alkalinity_caco3": 110,
+          "ph": 7.6
+        },
+        {
+          "valid_from": "2025-01-01",
+          "valid_to": null,
+          "ca": 30,
+          "mg": 6,
+          "na": 12,
+          "cl": 18,
+          "so4": 22,
+          "alkalinity_caco3": 80,
+          "ph": 7.4
+        }
+      ]
+    }
+  ]
+}

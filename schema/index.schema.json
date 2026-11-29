@@ -1,0 +1,143 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "brewlog/index@2",
+  "title": "BrewLog index: a rebuildable summary of the brew files (a cache, never the record)",
+  "type": "object",
+  "required": [
+    "schema",
+    "brews"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {
+      "const": "brewlog/index@2"
+    },
+    "generated": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "brews": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "file",
+          "name",
+          "status"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "file": {
+            "type": "string",
+            "pattern": "^brews/(\\d{4}|undated)/[^/]+\\.json$"
+          },
+          "date": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "date_precision": {
+            "enum": [
+              "day",
+              "month",
+              "year"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "version": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "enum": [
+              "planned",
+              "brewing",
+              "brewed"
+            ]
+          },
+          "system": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "batch": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "favorite": {
+            "type": "boolean"
+          },
+          "og": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "fg": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "gal": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "mash_eff": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "brewhouse_eff": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "mash_ph": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "has_data": {
+            "type": "boolean"
+          },
+          "splits": {
+            "type": "integer"
+          },
+          "updated_at": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "srm": {
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

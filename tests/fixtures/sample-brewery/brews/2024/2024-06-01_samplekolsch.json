@@ -1,0 +1,81 @@
+{
+  "schema": "brewlog/brew@2",
+  "id": "2024-06-01_samplekolsch",
+  "name": "Sample Kolsch",
+  "version": null,
+  "date": "2024-06-01",
+  "status": "brewed",
+  "system": "sample-system",
+  "recipe": {
+    "fermentables": [
+      {
+        "name": "Pilsener",
+        "lb": 8.5,
+        "potential_sg": 1.037,
+        "color_lovibond": 2,
+        "color_srm": 1.9,
+        "type": "Grain"
+      },
+      {
+        "name": "Acidulated Malt",
+        "lb": 0.25,
+        "potential_sg": 1.027,
+        "color_lovibond": 2,
+        "color_srm": 1.9,
+        "type": "Grain"
+      }
+    ],
+    "approximate": true,
+    "note": "Grain bill may not match what was brewed"
+  },
+  "water": {
+    "source_profile": {
+      "ca": 30,
+      "mg": 6,
+      "na": 12,
+      "cl": 18,
+      "so4": 22,
+      "alkalinity_caco3": 80,
+      "ph": 7.4,
+      "name": "Sample tap water"
+    },
+    "mash": {
+      "volume_gal": 3.2,
+      "salts_g": {
+        "cacl2": 1
+      },
+      "lactic_ml": 0
+    }
+  },
+  "mash": {
+    "grain_lb": 10,
+    "ph": 5.42
+  },
+  "lauter": {},
+  "boil": {
+    "additions": []
+  },
+  "knockout": {
+    "gal": 5
+  },
+  "efficiency": {
+    "mash_pct": null,
+    "brewhouse_pct": null
+  },
+  "yeast": {
+    "lag_h": null,
+    "source": null
+  },
+  "fermentation": {
+    "events": []
+  },
+  "timeline": [],
+  "notes": [],
+  "batch": 10,
+  "favorite": false,
+  "source": {
+    "kind": "import",
+    "imported_at": null,
+    "beerxml_name": null
+  }
+}

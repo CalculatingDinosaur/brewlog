@@ -1,0 +1,128 @@
+{
+  "schema": "brewlog/brew@2",
+  "id": "2025-10-05_oatmealstout",
+  "name": "Oatmeal Stout",
+  "version": null,
+  "date": "2025-10-05",
+  "status": "brewed",
+  "system": "sample-system",
+  "recipe": {
+    "style": {
+      "name": "Oatmeal Stout",
+      "guide": "BJCP 2021",
+      "code": "16B"
+    },
+    "batch_size_gal": 5.5,
+    "boil_size_gal": 7,
+    "boil_min": 60,
+    "fermentables": [
+      {
+        "name": "Maris Otter",
+        "lb": 8,
+        "color_srm": 3,
+        "potential_sg": 1.0375
+      },
+      {
+        "name": "Oats, Flaked",
+        "lb": 1.5,
+        "color_srm": 1,
+        "potential_sg": 1.033
+      },
+      {
+        "name": "Chocolate Malt",
+        "lb": 0.75,
+        "color_srm": 350,
+        "potential_sg": 1.028
+      },
+      {
+        "name": "Roasted Barley",
+        "lb": 0.5,
+        "color_srm": 300,
+        "potential_sg": 1.025
+      }
+    ],
+    "hops": [
+      {
+        "name": "East Kent Goldings",
+        "g": 45,
+        "alpha_pct": 5,
+        "use": "Boil",
+        "time_min": 60
+      }
+    ],
+    "est": {
+      "og": 1.056,
+      "fg": 1.015
+    }
+  },
+  "water": {
+    "source_profile": {
+      "ca": 30,
+      "mg": 6,
+      "na": 12,
+      "cl": 18,
+      "so4": 22,
+      "alkalinity_caco3": 80,
+      "ph": 7.4,
+      "name": "Sample tap water"
+    },
+    "mash": {
+      "volume_gal": 3.4,
+      "salts_g": {
+        "cacl2": 2,
+        "baking_soda": 1
+      },
+      "lactic_ml": 0
+    }
+  },
+  "mash": {
+    "grain_lb": 10.75,
+    "ph": 5.31,
+    "rest_middle_f": 154
+  },
+  "lauter": {
+    "preboil_actual": {
+      "gal": 7,
+      "sg": 1.047
+    }
+  },
+  "boil": {
+    "additions": []
+  },
+  "knockout": {
+    "gal": 5.2,
+    "og": 1.057
+  },
+  "efficiency": {
+    "mash_pct": null,
+    "brewhouse_pct": null
+  },
+  "yeast": {
+    "lag_h": null,
+    "source": null
+  },
+  "fermentation": {
+    "fg": 1.016,
+    "events": []
+  },
+  "timeline": [
+    {
+      "type": "mash_in",
+      "label": "Mashed in",
+      "time": "09:00"
+    },
+    {
+      "type": "mash_check",
+      "label": "Temp & pH tested",
+      "time": "09:15"
+    }
+  ],
+  "notes": [],
+  "batch": 12,
+  "favorite": false,
+  "source": {
+    "kind": "import",
+    "imported_at": null,
+    "beerxml_name": null
+  }
+}

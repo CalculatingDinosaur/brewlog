@@ -1,0 +1,31 @@
+{
+  "schema": "brewlog/vessels@1",
+  "vessels": [
+    {
+      "id": "k",
+      "name": "Kettle 15 gal",
+      "radius_in": 8.0,
+      "height_in": 17,
+      "offset_in": 0
+    },
+    {
+      "id": "h",
+      "name": "HLT 8 gal",
+      "radius_in": 6.0,
+      "height_in": 16,
+      "offset_in": 0.5
+    },
+    {
+      "id": "p",
+      "name": "Stock pot",
+      "radius_in": 5.0,
+      "height_in": null,
+      "offset_in": 0
+    }
+  ],
+  "roles": {
+    "strike": "h",
+    "sparge": "h",
+    "kettle": "k"
+  }
+}

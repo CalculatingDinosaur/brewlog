@@ -1,0 +1,17 @@
+{
+  "schema": "brewlog/equipment@1",
+  "default": "sample-system",
+  "systems": [
+    {
+      "id": "sample-system",
+      "name": "Sample System",
+      "batch_size_gal": 5.5,
+      "boil_size_gal": 7.0,
+      "boil_min": 60,
+      "evap_rate_pct_per_hr": 18.0,
+      "cooling_loss_pct": 4.0,
+      "trub_chiller_loss_gal": 0.25,
+      "lauter_deadspace_gal": 0
+    }
+  ]
+}

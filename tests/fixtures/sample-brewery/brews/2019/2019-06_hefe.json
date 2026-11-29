@@ -1,0 +1,40 @@
+{
+  "schema": "brewlog/brew@2",
+  "id": "2019-06_hefe",
+  "name": "Hefe",
+  "version": null,
+  "date": "2019-06-01",
+  "status": "brewed",
+  "system": null,
+  "recipe": null,
+  "water": {},
+  "mash": {},
+  "lauter": {},
+  "boil": {
+    "additions": []
+  },
+  "knockout": {
+    "gal": 5
+  },
+  "efficiency": {
+    "mash_pct": null,
+    "brewhouse_pct": null
+  },
+  "yeast": {
+    "lag_h": null,
+    "source": null
+  },
+  "fermentation": {
+    "events": []
+  },
+  "timeline": [],
+  "notes": [],
+  "batch": 3,
+  "favorite": true,
+  "date_precision": "month",
+  "source": {
+    "kind": "import",
+    "imported_at": null,
+    "beerxml_name": null
+  }
+}

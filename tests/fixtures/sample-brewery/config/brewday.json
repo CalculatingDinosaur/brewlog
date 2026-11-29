@@ -1,0 +1,59 @@
+{
+  "schema": "brewlog/brewday-defaults@2",
+  "ratio_qt_lb": 1.3,
+  "sparge_temp_f": 170,
+  "sparge_gal": 6,
+  "pitch_rate_m_per_ml_p": 0.75,
+  "thermal_mass_by_grain_temp_f": [
+    [
+      45,
+      0.4
+    ],
+    [
+      70,
+      0.3
+    ],
+    [
+      85,
+      0.25
+    ]
+  ],
+  "standard_additions": [
+    {
+      "amount": 1,
+      "unit": "tab",
+      "name": "Whirlfloc",
+      "time_min": 15
+    }
+  ],
+  "events": [
+    {
+      "type": "heat_strike",
+      "label": "Heating strike water"
+    },
+    {
+      "type": "mash_in",
+      "label": "Mashed in"
+    },
+    {
+      "type": "mash_check",
+      "label": "Temp & pH tested"
+    },
+    {
+      "type": "sparge_start",
+      "label": "Started sparging"
+    },
+    {
+      "type": "boil_start",
+      "label": "Started boil"
+    },
+    {
+      "type": "flameout",
+      "label": "Flameout"
+    },
+    {
+      "type": "pitch",
+      "label": "Pitched yeast"
+    }
+  ]
+}

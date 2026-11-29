@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "BrewLog pH model",
+  "type": "object",
+  "properties": {
+    "enabled": {
+      "type": "boolean"
+    },
+    "target_ph": {
+      "type": "number",
+      "minimum": 4.5,
+      "maximum": 6.5
+    },
+    "use_calibration": {
+      "type": "boolean"
+    },
+    "manual_offset": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "excluded_brews": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "malts": {
+      "type": "object"
+    },
+    "lactic_meq_per_ml": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "chalk_effectiveness": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "included_brews": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "doubtful brews you chose to use anyway"
+    }
+  },
+  "additionalProperties": true
+}

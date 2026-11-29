@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "BrewLog vessels",
+  "type": "object",
+  "properties": {
+    "vessels": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "radius_in": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "exclusiveMinimum": 0
+          },
+          "height_in": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "offset_in": {
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "radius_in"
+        ],
+        "additionalProperties": true
+      }
+    },
+    "roles": {
+      "type": "object",
+      "properties": {
+        "strike": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "sparge": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "kettle": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "additionalProperties": true
+    }
+  },
+  "required": [
+    "vessels"
+  ],
+  "additionalProperties": true
+}

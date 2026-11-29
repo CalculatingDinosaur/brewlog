@@ -1,0 +1,39 @@
+{
+  "schema": "brewlog/brew@2",
+  "id": "2018-09-15_amber",
+  "name": "Amber",
+  "version": null,
+  "date": "2018-09-15",
+  "status": "brewed",
+  "system": "sample-system",
+  "recipe": null,
+  "water": {},
+  "mash": {},
+  "lauter": {},
+  "boil": {
+    "additions": []
+  },
+  "knockout": {
+    "gal": 5
+  },
+  "efficiency": {
+    "mash_pct": null,
+    "brewhouse_pct": null
+  },
+  "yeast": {
+    "lag_h": null,
+    "source": null
+  },
+  "fermentation": {
+    "events": []
+  },
+  "timeline": [],
+  "notes": [],
+  "batch": 2,
+  "favorite": true,
+  "source": {
+    "kind": "import",
+    "imported_at": null,
+    "beerxml_name": null
+  }
+}
