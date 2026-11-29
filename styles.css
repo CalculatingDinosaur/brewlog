@@ -14,9 +14,11 @@
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
 header{position:sticky;top:0;z-index:5;background:#1f2a24;color:#f3efe4;padding:calc(env(safe-area-inset-top) + 10px) 14px 10px;display:flex;align-items:center;gap:10px}
-header h1{font-size:1.05rem;margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:.01em}
+header h1{font-size:1.05rem;margin:0;flex:0 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:.01em}
 header button{background:transparent;color:inherit;border:1px solid #ffffff40;border-radius:var(--r);padding:6px 10px;font-size:.85rem}
-#sync{font-size:.75rem;opacity:.85;white-space:nowrap}
+header #rename{border:0;padding:4px;line-height:0;flex:none}
+header .ic{color:currentColor}
+#sync{margin-left:auto;font-size:.75rem;opacity:.85;white-space:nowrap}
 main{padding:12px 12px 96px;max-width:760px;margin:0 auto}
 nav.tabs{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom);z-index:6}
 nav.tabs button{flex:1;background:none;border:0;padding:12px 4px 10px;color:var(--muted);font-size:.8rem;font-weight:600}

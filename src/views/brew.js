@@ -3,7 +3,7 @@
 import { processFor, calibration, previousOf, recompute, setStatus, titleOf } from "../brew.js";
 import { mashEffOf } from "../core/derive.js";
 import { Store } from "../data/store.js";
-import { bindInputs, commit, field, redo, setCurrent, undo, updUndo } from "../editing.js";
+import { bindInputs, commit, field, redo, setCurrent, showRename, undo, updUndo } from "../editing.js";
 import { extensions, failedCard, safely } from "../features/registry.js";
 import { MANUAL_ONLY_CARDS } from "../core/process.js";
 import { resultsFor } from "../core/results.js";
@@ -50,7 +50,7 @@ export async function viewBrew() {
   if (!S.cur) { const id = lsGet("current", null); const b = id && Store.brew(id); if (b) { setCurrent(b); S.prev = await previousOf(b); } }
   if (!S.cur) { $("#main").innerHTML = `<div class="card"><p>No brew open. Pick one from <b>Brews</b> or import a BeerXML recipe.</p></div>`; return; }
   const b = S.cur; recompute(b);
-  $("#title").textContent = titleOf(b);
+  $("#title").textContent = titleOf(b); showRename(true);
   ctx = { b, prev: S.prev, cal: await calibration(), phOn: Config.get("ph-model").enabled, open: b.status !== "brewed" };
   const proc = processFor(b), current = currentCard(b), results = resultsFor(b, { targetPH: Config.get("ph-model").target_ph });
   const cards = orderCards(extensions("brew.card").filter(c => !(proc.automated && MANUAL_ONLY_CARDS.has(c.id)) && shown(c, b)), b.status, current, Config.get("brewday").card_order || "stage");

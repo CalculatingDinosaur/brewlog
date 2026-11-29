@@ -7,6 +7,7 @@ import { Config } from "../../data/config.js";
 import { ask, toast } from "../../ui.js";
 import { $, esc, num } from "../../util.js";
 import { cfgInput } from "../../views/settings.js";
+import { unitField, unitOf } from "../../core/units.js";
 import { extend } from "../registry.js";
 import { icon } from "../../icons.js";
 
@@ -29,7 +30,7 @@ extend("settings.section", { id: "brewday", order: 30,
         ${cfgInput("brewday", "pitch_rate_m_per_ml_p", "Pitch rate", { unit: "M/ml/°P" })}
       </div>
       <h3 class="h3">Thermal mass by grain temperature</h3>
-      <div id="tmt">${(bd.thermal_mass_by_grain_temp_f || []).map(([f, tm], i) => `<div class="btns" style="margin-bottom:6px"><div class="row" style="width:120px"><input inputmode="decimal" data-tm="${i}|0" value="${esc(f)}"><span class="u">°F</span></div><div class="row" style="width:120px"><input inputmode="decimal" data-tm="${i}|1" value="${esc(tm)}"><span class="u">TM</span></div><button class="btn sm" data-tmdel="${i}" aria-label="Remove">✕</button></div>`).join("") || `<p class="note">No table — strike temp uses the thermal mass you type in.</p>`}</div>
+      <div id="tmt">${(bd.thermal_mass_by_grain_temp_f || []).map(([f, tm], i) => `<div class="btns" style="margin-bottom:6px"><div class="row" style="width:120px"><input inputmode="decimal" data-tm="${i}|0" value="${esc(unitField("°F").show(f) ?? "")}"><span class="u">${esc(unitOf("temperature"))}</span></div><div class="row" style="width:120px"><input inputmode="decimal" data-tm="${i}|1" value="${esc(tm)}"><span class="u">TM</span></div><button class="btn sm" data-tmdel="${i}" aria-label="Remove">✕</button></div>`).join("") || `<p class="note">No table — strike temp uses the thermal mass you type in.</p>`}</div>
       <button class="btn sm" id="tmadd">${icon("plus")}Row</button>
       <h3 class="h3">Standard additions <span class="note">added to every new brew, one per line, e.g. “2 g Yeast Nutrient @ 10”</span></h3>
       <textarea id="stdadds" rows="3">${esc((bd.standard_additions || []).map(a => `${a.amount != null ? a.amount + " " + (a.unit || "") + " " : ""}${a.name} @ ${a.time_min}`).join("\n"))}</textarea>
@@ -57,7 +58,7 @@ extend("settings.section", { id: "brewday", order: 30,
   },
   bind(m, redraw) {
     const bd = Config.get("brewday"), again = () => redraw("Brew-day");
-  m.querySelectorAll("[data-tm]").forEach(el => el.onchange = () => { const [i, j] = el.dataset.tm.split("|"); bd.thermal_mass_by_grain_temp_f[+i][+j] = num(el.value);
+  m.querySelectorAll("[data-tm]").forEach(el => el.onchange = () => { const [i, j] = el.dataset.tm.split("|"); bd.thermal_mass_by_grain_temp_f[+i][+j] = +j === 0 ? unitField("°F").store(num(el.value)) : num(el.value);
     bd.thermal_mass_by_grain_temp_f.sort((a, b) => a[0] - b[0]); Config.save("brewday"); toast("Saved"); });
   m.querySelectorAll("[data-tmdel]").forEach(el => el.onclick = async () => { if (!await ask("Remove this thermal mass row?", { ok: "Remove" })) return;
     bd.thermal_mass_by_grain_temp_f.splice(+el.dataset.tmdel, 1); Config.save("brewday"); again(); });

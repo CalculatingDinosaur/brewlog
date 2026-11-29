@@ -18,6 +18,8 @@ import "./brew/notes.js";
 import "./brew/cues.js";
 import "./brew/actions.js";
 import "./settings/storage.js";
+import "./settings/bin.js";
+import "./settings/units.js";
 import "./settings/vessels.js";
 import "./settings/brewday.js";
 import "./settings/gravity.js";

@@ -1,6 +1,7 @@
 /* Line icons drawn for BrewLog: 24×24, stroked in the text colour, so they match the theme and look the same on every device.
    Always shown next to a word, never instead of one (they're hidden from screen readers). */
 const P = {
+  trash:   '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/><path d="M10 11v6M14 11v6"/>',
   plus:    '<path d="M12 5v14M5 12h14"/>',
   import:  '<path d="M14 3H5v18h14V8z"/><path d="M14 3v5h5"/><path d="M12 11v6M9 14l3 3 3-3"/>',
   pencil:  '<path d="M4 20l1.2-4.8L15.5 4.9l3.6 3.6L8.8 18.8z"/><path d="M13.4 7l3.6 3.6"/>',

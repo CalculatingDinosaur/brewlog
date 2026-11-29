@@ -9,7 +9,11 @@ import { S } from "./state.js";
 import { toast } from "./ui.js";
 import { lsGet } from "./util.js";
 import { recompute } from "./brew.js";
+import { setUnitsSource } from "./core/units.js";
 import "./features/index.js";
+
+/* Settings › Units: every screen asks core/units.js, which reads the choice from the brew-day settings */
+setUnitsSource(() => Config.get("brewday")?.units);
 
 /* storage services this build can use (a new one is one file in data/connectors/ and one line here) */
 registerConnector(DropboxConnector);

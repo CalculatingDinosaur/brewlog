@@ -1,4 +1,5 @@
 import { titleOf } from "./brew.js";
+import { showRename } from "./editing.js";
 import { showSync } from "./data/store.js";
 import { S } from "./state.js";
 import { $ } from "./util.js";
@@ -14,7 +15,9 @@ export function go(t) {
   S.tab = t; document.querySelectorAll("nav.tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === t)); render(); scrollTo(0, 0); }
 document.querySelectorAll("nav.tabs button").forEach(b => b.onclick = () => go(b.dataset.tab));
 export function render() {
-  $("#title").textContent = S.tab === "brew" && S.cur ? titleOf(S.cur) : "BrewLog";
+  const onBrew = S.tab === "brew" && !!S.cur;
+  $("#title").textContent = onBrew ? titleOf(S.cur) : "BrewLog";
+  showRename(onBrew);
   ({ brews: viewBrews, brew: viewBrew, tools: viewTools, insights: viewInsights, settings: viewSettings })[S.tab]();
   showSync();
 }

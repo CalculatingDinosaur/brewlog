@@ -11,6 +11,7 @@ import { S } from "../../state.js";
 import { ask, toast } from "../../ui.js";
 import { esc, fmt, slug } from "../../util.js";
 import { cfgInput } from "../../views/settings.js";
+import { qty, qtyFixed } from "../../core/units.js";
 import { extend } from "../registry.js";
 import { icon } from "../../icons.js";
 
@@ -18,18 +19,18 @@ import { icon } from "../../icons.js";
 const PARTS = { kettle: "Kettle & chiller", "mash tun": "Mash tun" };
 const valuesOf = part => Object.keys(LEARNABLE).filter(k => LEARNABLE[k].part === part);
 const USABLE = ["boil_off", "kettle_loss", "thermal_mass"];
-const tableText = t => t?.length ? t.map(([f, tm]) => `${esc(f)}°F ${esc(tm)}`).join(" · ") : "";
+const tableText = t => t?.length ? t.map(([f, tm]) => `${esc(qty("temperature", f, 1))} ${esc(tm)}`).join(" · ") : "";
 
 function learnedText(k, l, s, systems) {
   if (!l || l.value == null) return `<span class="note">not yet — needs ${MIN_BREWS} brews with the readings (${l?.n || 0} so far)</span>`;
   const v = l.value, from = l.inherited ? ` <span class="note">(${l.inherited} from ${esc(systems.find(x => x.id === l.from[0])?.name || l.from[0])})</span>` : "";
-  const val = k === "boil_off" ? `${fmt(v, 1)} %/hr${s.boil_size_gal ? ` <span class="note">≈ ${fmt(v / 100 * s.boil_size_gal, 2)} gal/hr</span>` : ""}`
-    : k === "kettle_loss" ? `${fmt(v, 2)} gal` : k === "thermal_mass" ? tableText(v) : `${fmt(v, 1)}%`;
+  const val = k === "boil_off" ? `${fmt(v, 1)} %/hr${s.boil_size_gal ? ` <span class="note">≈ ${esc(qtyFixed("volume", v / 100 * s.boil_size_gal, 2))}/hr</span>` : ""}`
+    : k === "kettle_loss" ? esc(qtyFixed("volume", v, 2)) : k === "thermal_mass" ? tableText(v) : `${fmt(v, 1)}%`;
   return `<b>${val}</b> <span class="note">from ${l.n} brew${l.n > 1 ? "s" : ""}</span>${from}`;
 }
 function profileText(k, s) {
   if (k === "boil_off") return s.evap_rate_pct_per_hr != null ? `${esc(s.evap_rate_pct_per_hr)} %/hr` : "–";
-  if (k === "kettle_loss") return s.trub_chiller_loss_gal != null ? `${esc(s.trub_chiller_loss_gal)} gal` : "–";
+  if (k === "kettle_loss") return s.trub_chiller_loss_gal != null ? esc(qtyFixed("volume", s.trub_chiller_loss_gal, 2)) : "–";
   if (k === "thermal_mass") return tableText(s.thermal_mass_by_grain_temp_f) || `<span class="note">brew-day default table</span>`;
   return "";
 }
@@ -92,7 +93,7 @@ extend("settings.section", { id: "equipment", order: 40,
         </div>
         <div class="btns mt"><label class="note">Sparge <select data-eqsparge="${i}">${Object.entries(SPARGE_METHODS).map(([k, n]) => `<option value="${k}" ${k === spargeMethodOf({}, s) ? "selected" : ""}>${esc(n)}</option>`).join("")}</select></label>
           <label class="chk"><input type="checkbox" data-eqauto="${i}" ${isAutomated(s) ? "checked" : ""}> Automated system (the machine runs the mash and boil)</label></div>
-        ${ev ? `<p class="calc">→ ${ev.post} gal post-boil, ${ev.fermenter} gal into the fermenter</p>` : ""}
+        ${ev ? `<p class="calc">→ ${esc(qty("volume", ev.post, 2))} post-boil, ${esc(qty("volume", ev.fermenter, 2))} into the fermenter</p>` : ""}
         ${learnedHTML(s, i, systems)}
         ${changeHTML(s, i, systems)}</div>`; }).join("") || `<p class="note">None yet — import a BeerXML recipe.</p>`}
     </details>`;

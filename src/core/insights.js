@@ -1,4 +1,5 @@
 /* Insights: metrics across many brew days. Pure — takes brew objects, returns numbers. */
+import { unitOf } from "./units.js";
 import { B } from "./brewmath.js";
 import { familyName } from "./history.js";
 import { waterIons } from "./water.js";
@@ -159,8 +160,9 @@ export function yeast(brews) {
   const strains = [...groupBy(rows, r => r.strain)].map(([s, v]) => ({ strain: s, n: v.length, repitched: v.filter(r => r.repitch).length,
     lag: stats(v.map(r => r.lag)), att: stats(v.map(r => r.att)), first: v.map(r => r.date).sort()[0], last: v.map(r => r.date).sort().at(-1) }))
     .sort((a, b) => b.n - a.n || a.strain.localeCompare(b.strain));
-  const band = t => t == null ? null : t <= 65 ? "≤65°F" : t <= 70 ? "66–70°F" : "71°F+";
-  const lagByPitch = ["≤65°F", "66–70°F", "71°F+"].map(k => ({ key: k, ...stats(rows.filter(r => band(r.pitchF) === k).map(r => r.lag)) }));
+  const bands = unitOf("temperature") === "°C" ? ["≤18°C", "18–21°C", "21°C+"] : ["≤65°F", "66–70°F", "71°F+"];
+  const band = t => t == null ? null : t <= 65 ? bands[0] : t <= 70 ? bands[1] : bands[2];
+  const lagByPitch = bands.map(k => ({ key: k, ...stats(rows.filter(r => band(r.pitchF) === k).map(r => r.lag)) }));
   const lagBySource = [["Fresh pitch", false], ["Repitched slurry", true]].map(([k, rp]) => ({ key: k, ...stats(rows.filter(r => r.repitch === rp).map(r => r.lag)) }));
   /* repitch chains: each repitched brew links to the brew its yeast came from (yeast.from_brew) */
   const byId = new Map(rows.map(r => [r.id, r])), parent = new Map(), kids = new Map();

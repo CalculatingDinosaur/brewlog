@@ -3,6 +3,8 @@ import { GRAVITY_UNITS, defaultUnit, gravityCfg, readEntry, toSG } from "./core/
 import { Config } from "./data/config.js";
 import { Store } from "./data/store.js";
 import { S } from "./state.js";
+import { unitField } from "./core/units.js";
+import { icon } from "./icons.js";
 import { ask, toast } from "./ui.js";
 import { $, esc, fsg, getp, lsSet, num, setp } from "./util.js";
 import { renderCalcs, viewBrew } from "./views/brew.js";
@@ -30,9 +32,10 @@ export async function confirmRemove(label, fn) {
   fn(); commit(); toast(`Removed ${label}`, 4000, { label: "Undo", fn: undo }); return true;
 }
 export function field(path, label, opt = {}) {
-  const v = getp(S.cur, path);
-  const pv = opt.noPrev ? null : getp(S.prev, opt.prevPath || path);
-  const unit = opt.unit ? `<span class="u">${opt.unit}</span>` : "";
+  const uf = unitField(opt.unit), shown = x => uf && x != null && x !== "" ? uf.show(x) : x;
+  const v = shown(getp(S.cur, path));
+  const pv = opt.noPrev ? null : shown(getp(S.prev, opt.prevPath || path));
+  const unit = opt.unit ? `<span class="u">${esc(uf ? uf.label : opt.unit)}</span>` : "";
   const prevTxt = pv != null && pv !== "" ? `<div class="prev">prev <b>${esc(opt.sg ? fsg(pv) : pv)}</b> ${esc(S.prev?.date || "")}</div>` : "";
   let input;
   if (opt.sg) {
@@ -46,7 +49,7 @@ export function field(path, label, opt = {}) {
   } else if (opt.date) {
     input = `<input type="date" data-p="${path}" data-text="1" value="${esc(v ?? "")}">`;
   } else {
-    input = `<div class="row"><input inputmode="decimal" data-p="${esc(path)}" value="${esc(v ?? "")}" placeholder="${esc(opt.ph || "")}">${unit}</div>`;
+    input = `<div class="row"><input inputmode="decimal" data-p="${esc(path)}" ${uf ? `data-u="${esc(opt.unit)}"` : ""} value="${esc(v ?? "")}" placeholder="${esc(opt.ph || "")}">${unit}</div>`;
   }
   return `<div class="f ${opt.wide ? "wide" : ""}"><label>${esc(label)}</label>${input}${prevTxt}${opt.calc ? `<div class="calc" data-calc="${opt.calc}"></div>` : ""}</div>`;
 }
@@ -63,6 +66,19 @@ function gravityEntry(root, el, typed) {
   if (note) note.innerHTML = unit !== "sg" && sg != null ? sgNote(S.cur.readings[path], sg) : "";
   return sg;
 }
+/* rename the open brew (the header's pencil); its id and file stay the same */
+export async function renameBrew() {
+  if (!S.cur) return;
+  const name = await ask("Brew name", { input: true, value: S.cur.name, ok: "Save" });
+  if (!name || name === S.cur.name) return;
+  S.cur.name = name.slice(0, 120); commit();
+  $("#title").textContent = titleOf(S.cur);
+}
+/* the pencil shows only while a brew is open */
+export function showRename(on) {
+  const rn = $("#rename"); if (!rn) return;
+  rn.hidden = !on; if (!rn.firstChild) rn.innerHTML = icon("pencil"); rn.onclick = renameBrew;
+}
 export function bindInputs(root) {
   root.querySelectorAll("[data-sgunit]").forEach(s => s.addEventListener("change", () => {   // changing the unit re-reads what's in the box
     const el = [...root.querySelectorAll("[data-p]")].find(x => x.dataset.p === s.dataset.sgunit);
@@ -73,6 +89,7 @@ export function bindInputs(root) {
     el.addEventListener("change", () => {
       let v = el.dataset.text ? (el.value.trim() || null) : num(el.value);
       if (el.dataset.sg) v = gravityEntry(root, el, v);
+      else if (el.dataset.u && v != null) v = unitField(el.dataset.u)?.store(v) ?? v;
       setp(S.cur, el.dataset.p, v); commit();
       if (el.dataset.p === "date") $("#title").textContent = titleOf(S.cur);
     });

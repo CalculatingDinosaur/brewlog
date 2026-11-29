@@ -2,6 +2,7 @@
    weighMeasure: everything to weigh and measure before the brew, in one place.
    lastTime: what happened last time you brewed this, plus a few adjustments that are plain arithmetic
    on that batch (no guessing from patterns). */
+import { deltaQty, qtyFixed } from "./units.js";
 import { houseEffOf } from "./derive.js";
 import { V } from "./volumes.js";
 import { SALTS, predictMashPH, waterIons } from "./water.js";
@@ -17,13 +18,13 @@ export function weighMeasure(b, vessels = {}, opts = {}) {
   const strikeGal = m.strike_gal ?? m.strike_gal_calc ?? w.mash?.volume_gal ?? opts.strike?.gal ?? null;
   const spargeGal = opts.sparge === "none" ? null : l.sparge_gal_heated ?? l.sparge_gal_needed ?? w.sparge?.volume_gal ?? null;
   /* hops: boil additions grouped by minutes left (flameout last), then dry hops */
-  const hopGroups = new Map();
+  const hopGroups = new Map(), hopNames = new Set((b.recipe?.hops || []).map(h => String(h.name || "").toLowerCase()));
   for (const a of b.boil?.additions || []) {
     const k = a.time_min != null ? +a.time_min : a.stage ? 0 : null; if (k == null) continue;
     if (!hopGroups.has(k)) hopGroups.set(k, []);
-    hopGroups.get(k).push({ name: a.name, amount: a.amount, unit: a.unit || "" });
+    hopGroups.get(k).push({ name: a.name, amount: a.amount, unit: a.unit || "", hop: hopNames.has(String(a.name || "").toLowerCase()) });
   }
-  const dry = (b.recipe?.hops || []).filter(h => h.use === "Dry Hop").map(h => ({ name: h.name, amount: h.g, unit: "g", days: h.dry_hop_days ?? null }));
+  const dry = (b.recipe?.hops || []).filter(h => h.use === "Dry Hop").map(h => ({ name: h.name, amount: h.g, unit: "g", days: h.dry_hop_days ?? null, hop: true }));
   return {
     mash: { salts: salts("mash"), lactic_ml: isNum(w.mash?.lactic_ml) && +w.mash.lactic_ml > 0 ? +w.mash.lactic_ml : null },
     sparge: { salts: salts("sparge"), lactic_ml: isNum(w.sparge?.lactic_ml) && +w.sparge.lactic_ml > 0 ? +w.sparge.lactic_ml : null },
@@ -51,24 +52,24 @@ export function lastTime(prev, ph = {}) {
     const eff = houseEffOf(prev);
     if (Math.abs(pts) >= 3 && base && isNum(gal) && isNum(eff) && eff > 30) {
       const ppg = (base.potential_sg - 1) * 1000, lb = -pts * gal / (ppg * eff / 100);
-      tweaks.push({ key: "grain", lb, text: `${lb > 0 ? "Add" : "Drop"} about ${Math.abs(lb).toFixed(2)} lb ${base.name} to land on the OG target (at last time's ${eff.toFixed(0)}% brewhouse efficiency)` });
+      tweaks.push({ key: "grain", lb, text: `${lb > 0 ? "Add" : "Drop"} about ${qtyFixed("grain", Math.abs(lb))} ${base.name} to land on the OG target (at last time's ${eff.toFixed(0)}% brewhouse efficiency)` });
     }
   }
   /* volume into the fermenter */
   if (isNum(ko.gal) && isNum(ko.expected?.gal)) {
     const d = ko.gal - ko.expected.gal;
-    misses.push({ key: "vol", text: `${(+ko.gal).toFixed(2)} gal into the fermenter vs ${(+ko.expected.gal).toFixed(2)} expected`, ok: Math.abs(d) < 0.25 });
-    if (Math.abs(d) >= 0.25) tweaks.push({ key: "vol", gal: -d, text: `${d < 0 ? "Collect" : "Collect less:"} about ${Math.abs(d).toFixed(2)} gal ${d < 0 ? "more " : ""}pre-boil (or adjust boil-off) to hit the volume` });
+    misses.push({ key: "vol", text: `${qtyFixed("volume", +ko.gal)} into the fermenter vs ${qtyFixed("volume", +ko.expected.gal)} expected`, ok: Math.abs(d) < 0.25 });
+    if (Math.abs(d) >= 0.25) tweaks.push({ key: "vol", gal: -d, text: `${d < 0 ? "Collect" : "Collect less:"} about ${deltaQty("volume", Math.abs(d), 2)} ${d < 0 ? "more " : ""}pre-boil (or adjust boil-off) to hit the volume` });
   }
   if (isNum(l.preboil_actual?.gal) && isNum(l.preboil_expected?.gal) && Math.abs(l.preboil_actual.gal - l.preboil_expected.gal) >= 0.25)
-    misses.push({ key: "pre", text: `Pre-boil ${(+l.preboil_actual.gal).toFixed(2)} gal vs ${(+l.preboil_expected.gal).toFixed(2)} expected`, ok: false });
+    misses.push({ key: "pre", text: `Pre-boil ${qtyFixed("volume", +l.preboil_actual.gal)} vs ${qtyFixed("volume", +l.preboil_expected.gal)} expected`, ok: false });
   /* mash temperature */
   if (isNum(m.rest_middle_f) && isNum(m.rest_target_f)) {
     const d = m.rest_middle_f - m.rest_target_f;
-    misses.push({ key: "rest", text: `Mash rest ${(+m.rest_middle_f).toFixed(1)}°F vs ${(+m.rest_target_f).toFixed(1)}°F target`, ok: Math.abs(d) < 1.5 });
+    misses.push({ key: "rest", text: `Mash rest ${qtyFixed("temperature", +m.rest_middle_f, 1)} vs ${qtyFixed("temperature", +m.rest_target_f, 1)} target`, ok: Math.abs(d) < 1.5 });
     if (Math.abs(d) >= 1.5 && isNum(m.ratio_qt_lb) && isNum(m.thermal_mass)) {
       const ds = -d * (1 + m.thermal_mass / m.ratio_qt_lb);
-      tweaks.push({ key: "strike", f: ds, text: `Heat strike water about ${Math.abs(ds).toFixed(1)}°F ${ds > 0 ? "hotter" : "cooler"} than the calculator says (same grain temp)` });
+      tweaks.push({ key: "strike", f: ds, text: `Heat strike water about ${deltaQty("temperature", Math.abs(ds), 1)} ${ds > 0 ? "hotter" : "cooler"} than the calculator says (same grain temp)` });
     }
   }
   /* mash pH */

@@ -197,6 +197,43 @@
           "exclusiveMinimum": 0
         }
       }
+    },
+    "units": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Imperial or metric for what you see and type, per kind of measurement; brew files keep their own units",
+      "properties": {
+        "grain": {
+          "enum": [
+            "imperial",
+            "metric"
+          ]
+        },
+        "hops": {
+          "enum": [
+            "imperial",
+            "metric"
+          ]
+        },
+        "volume": {
+          "enum": [
+            "imperial",
+            "metric"
+          ]
+        },
+        "temperature": {
+          "enum": [
+            "imperial",
+            "metric"
+          ]
+        },
+        "length": {
+          "enum": [
+            "imperial",
+            "metric"
+          ]
+        }
+      }
     }
   },
   "additionalProperties": true

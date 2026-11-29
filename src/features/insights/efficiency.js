@@ -2,6 +2,7 @@
 import { efficiency } from "../../core/insights.js";
 import { esc } from "../../util.js";
 import { f1, sgPts, insKpi, insBar, insTable, insEmpty } from "./ui.js";
+import { shownNum, unitOf } from "../../core/units.js";
 import { extend } from "../registry.js";
 
 /* ---------- 2 ---------- */
@@ -14,7 +15,7 @@ function effHTML(brews, sysName) {
     <h3 class="h3">By year</h3>${insTable([["Year"], ["n", "num"], ["Mash", "num"], [""], ["Brewhouse", "num"]], e.byYear.map(y => row(y.key, y)), "t-eff-year")}
     ${e.bySystem.length > 1 ? `<h3 class="h3">By system</h3>${insTable([["System"], ["n", "num"], ["Mash", "num"], [""], ["Brewhouse", "num"]], e.bySystem.map(y => row(esc(sysName(y.key)), y)))}` : ""}
     <h3 class="h3">By grain bill size</h3><p class="note">Bigger grain bills often lose efficiency. Your data shows ${desc(e.grainCorr)}.</p>
-    ${insTable([["Grain"], ["n", "num"], ["Mash", "num"], [""], ["Brewhouse", "num"]], e.byGrain.map(y => row(`${y.key}–${y.key + 3} lb`, y)))}
+    ${insTable([["Grain"], ["n", "num"], ["Mash", "num"], [""], ["Brewhouse", "num"]], e.byGrain.map(y => row(`${shownNum("grain", y.key, 1)}–${shownNum("grain", y.key + 3, 1)} ${unitOf("grain")}`, y)))}
     ${e.firstRunnings.n >= 5 ? `<h3 class="h3">First runnings vs mash efficiency <span class="n">n=${e.firstRunnings.n}</span></h3><p class="note">${desc(r)[0].toUpperCase() + desc(r).slice(1)}${r != null ? ` (r = ${r.toFixed(2)})` : ""}. Thicker first runnings usually mean a bigger beer, not a better mash, so read this with the grain-bill table.</p>
       ${insTable([["First runnings"], ["n", "num"], ["Mash", "num"], [""]], e.firstRunnings.byBin.map(b => `<tr><td>${sgPts(b.key)}–${sgPts(b.key + 9)}</td><td class="num">${b.n}</td><td class="num">${f1(b.mash.median, 0)}%</td><td>${insBar(b.mash.median || 0, 100)}</td></tr>`))}` : ""}`;
 }

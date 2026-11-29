@@ -28,6 +28,8 @@ import { orderCards, defaultOpen, STEP_CARD } from "../src/core/stage.js";
 import { hopIBUs, hopBitterness, ibuText } from "../src/core/ibu.js";
 import { countDensity, starterMlFor, fmtCells } from "../src/core/yeastcount.js";
 import { blankSplit, splitRecipe, splitsGal, removeSplit } from "../src/core/splits.js";
+import { setUnitsSource, qty, qtyFixed, deltaQty, toShown, fromShown, unitField, hopAmount, ratioUnit } from "../src/core/units.js";
+import { binEntry, binPath, planBinPull, binOrder } from "../src/core/bin.js";
 import { spargeMethodOf, methodFromMashName, stepsFor, fullVolumeStrike, AUTOMATED_STEPS } from "../src/core/process.js";
 import { resultsFor } from "../src/core/results.js";
 import { srmColor } from "../src/core/recipe.js";
@@ -555,6 +557,29 @@ test("Schema: a split brew with its own hops and a split's Brix reading passes; 
   const ok = { ...V2, splits: [{ name: "Whirlpool", gal: 5, og: 1.050, ph: 5.5, hops: [{ name: "Citra", g: 100, use: "Aroma", time_min: 0 }], est: { ibu: 0 } }], readings: { "splits.0.og": { value: 12.4, unit: "plato" } } };
   eq(checkFile("brew", ok), []);
   eq(checkFile("brew", { ...ok, readings: { "splits.x.og": { value: 1, unit: "brix" } } }).length > 0, true);
+});
+test("Units: defaults keep the app as it was (lb, g of hops, gal, °F, in)", () => {
+  setUnitsSource(() => null);
+  eq([qty("grain", 10), qty("hops", 28.35), qty("volume", 5.5), qty("temperature", 152), qty("length", 12), ratioUnit()], ["10 lb", "28 g", "5.5 gal", "152°F", "12 in", "qt/lb"]);
+});
+test("Units: metric shows converted numbers and reads them back to the stored unit", () => {
+  setUnitsSource(() => ({ grain: "metric", hops: "imperial", volume: "metric", temperature: "metric", length: "metric" }));
+  eq([qty("grain", 10), qty("hops", 28.349523125), qty("volume", 5.5), qty("temperature", 152), qty("length", 12), deltaQty("temperature", 9), ratioUnit()],
+    ["4.54 kg", "1 oz", "20.8 L", "66.7°C", "30.5 cm", "5°C", "L/kg"]);
+  eq([+fromShown("temperature", 66.7).toFixed(1), +fromShown("volume", 20.8).toFixed(2), +unitField("qt/lb").store(unitField("qt/lb").show(1.25)).toFixed(2), unitField("%")], [152.1, 5.49, 1.25, null]);
+  eq([hopAmount(60, "g"), hopAmount(2, "oz"), hopAmount(5, "tsp")], [{ amount: "2.12", unit: "oz" }, { amount: "2", unit: "oz" }, { amount: 5, unit: "tsp" }]);
+  eq([qtyFixed("volume", null), toShown("grain", "")], ["–", null]);
+  setUnitsSource(() => null);
+});
+test("Bin: an entry keeps the whole brew and where it lived; it passes its schema", () => {
+  const e = binEntry(V2, "brews/2026/x.json", new Date("2026-11-29T10:00:00Z"));
+  eq([e.id, e.path, e.deleted_at, e.brew === V2, binPath("abc"), checkFile("bin", e)], [V2.id, "brews/2026/x.json", "2026-11-29T10:00:00.000Z", true, "trash/abc.json", []]);
+});
+test("Bin: syncing reads new bin files, leaves ones waiting to be sent, and drops ones emptied elsewhere", () => {
+  const p = planBinPull([{ path: "trash/a.json", rev: "1" }, { path: "trash/b.json", rev: "2" }, { path: "trash/c.json", rev: "5" }],
+    { ids: ["b", "d", "e"], revs: { "trash/b.json": "2", "trash/d.json": "1" }, busy: ["c"] });
+  eq([p.download.map(f => f.path), p.gone], [["trash/a.json"], ["d"]]);
+  eq(binOrder([{ deleted_at: "2026-01-01" }, { deleted_at: "2026-03-01" }]).map(x => x.deleted_at), ["2026-03-01", "2026-01-01"]);
 });
 const fails = results.filter(r => !r.ok);
 document.getElementById("sum").textContent = `${results.length - fails.length} of ${results.length} passed`;

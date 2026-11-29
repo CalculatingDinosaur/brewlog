@@ -598,6 +598,62 @@ def run_splits(pg):
         pg.locator("[data-splitdel]").first.click(); confirm(pg); pg.wait_for_timeout(300); open_all(pg)
     check("splits: removing them all removes the card", pg.locator("[data-card='splits']").count() == 0 and pg.locator("[data-test='split-start']").count() == 1)
 
+def run_rename(pg):
+    """The header pencil renames the open brew; it's hidden elsewhere"""
+    tab(pg, "brews")
+    check("rename: no pencil on the brew list", pg.locator("#rename").is_hidden())
+    pg.click("[data-flt='all']"); pg.fill("#q", "Oatmeal Stout"); pg.wait_for_timeout(400); pg.locator("#main .list .item").first.click(); pg.wait_for_timeout(500)
+    check("rename: a pencil next to the brew's name", pg.locator("#rename").is_visible() and "Oatmeal Stout" in pg.inner_text("#title"))
+    pg.click("#rename"); pg.wait_for_selector(".modal #askv")
+    check("rename: the box starts with the current name", pg.input_value(".modal #askv") == "Oatmeal Stout", pg.input_value(".modal #askv"))
+    pg.fill(".modal #askv", "Oat Stout Renamed"); pg.click(".modal [data-a='1']"); pg.wait_for_timeout(400)
+    check("rename: the header shows the new name", "Oat Stout Renamed" in pg.inner_text("#title"), pg.inner_text("#title"))
+    tab(pg, "brews"); pg.fill("#q", "Oat Stout Renamed"); pg.wait_for_timeout(400)
+    check("rename: the brew list shows it too", pg.locator("#main .list .item").count() >= 1 and pg.locator("#rename").is_hidden())
+    pg.locator("#main .list .item").first.click(); pg.wait_for_timeout(400)
+    pg.click("#rename"); pg.wait_for_selector(".modal #askv"); pg.fill(".modal #askv", "Oatmeal Stout"); pg.click(".modal [data-a='1']"); pg.wait_for_timeout(300)
+
+def run_units(pg):
+    """Settings › Units: metric shows converted values everywhere, typing in metric stores the imperial value, and back again"""
+    def units(**kw):
+        tab(pg, "settings"); open_all(pg)
+        for k, v in kw.items(): pg.select_option(f"[data-unitkind='{k}']", v); pg.wait_for_timeout(250); open_all(pg)
+    units(grain="metric", hops="imperial", volume="metric", temperature="metric", length="metric")
+    check("units: the choice is saved in the brew-day settings", pg.evaluate("JSON.parse(localStorage.getItem('brewlog.config:brewday')).units.volume") == "metric")
+    open_brew(pg, "Oatmeal Stout"); pg.wait_for_timeout(400); open_all(pg)
+    mash = pg.inner_text("[data-card='mash']")
+    check("units: mash fields show kg, °C and L/kg", "kg" in mash and "°C" in mash and "L/kg" in mash and "°F" not in mash, mash[:300])
+    setf(pg, "mash.rest_target_f", "67"); pg.wait_for_timeout(300)
+    check("units: the °C value stays as typed", pg.input_value("[data-p='mash.rest_target_f']") == "67")
+    rec = pg.inner_text("[data-card='recipe']")
+    check("units: recipe shows grain in kg and hops in oz", "kg" in rec and "oz" in rec, rec[:300])
+    tab(pg, "tools"); tl = pg.inner_text("#main")
+    check("units: tools use L, kg, °C and cm", "L/kg" in tl and "Grain kg" in tl and "Rest °C" in tl and ("cm" in tl or "No vessels" in tl), tl[:400])
+    units(grain="imperial", hops="metric", volume="imperial", temperature="imperial", length="imperial")
+    open_brew(pg, "Oatmeal Stout"); pg.wait_for_timeout(400); open_all(pg)
+    v = pg.input_value("[data-p='mash.rest_target_f']")
+    check("units: back in °F the same rest reads 152.6", v in ("152.6", "152.60"), v)
+
+def run_bin(pg):
+    """Deleting moves a brew to the recycling bin; it can be restored, or deleted for good"""
+    n = items_all(pg); open_brew(pg, "Oatmeal Stout")
+    pg.click("#delbrew"); confirm(pg); pg.wait_for_timeout(500)
+    check("bin: a deleted brew leaves the list, with a note about the bin", "Oatmeal Stout" not in pg.inner_text("#main .list") and pg.locator("[data-test='bin-note']").count() == 1)
+    pg.click("#tobin"); pg.wait_for_timeout(400)
+    check("bin: Settings › Recycling bin lists it, open", pg.locator("[data-test='bin'][open] [data-test='bin-item']").count() == 1 and "Oatmeal Stout" in pg.inner_text("[data-test='bin']"))
+    pg.locator("[data-binrestore]").first.click(); pg.wait_for_timeout(400)
+    tab(pg, "brews"); pg.click("[data-flt='all']"); pg.fill("#q", ""); pg.wait_for_timeout(400)
+    check("bin: restoring brings it back with everything it had", "Oatmeal Stout" in pg.inner_text("#main .list") and pg.locator("[data-test='bin-note']").count() == 0 and items_all(pg) == n)
+    open_brew(pg, "Oatmeal Stout"); pg.click("#delbrew"); confirm(pg); pg.wait_for_timeout(300)
+    pg.locator("#toast button").click(); pg.wait_for_timeout(400)
+    check("bin: the toast's Undo restores it too", "Oatmeal Stout" in pg.inner_text("#main .list") and pg.locator("[data-test='bin-note']").count() == 0)
+    open_brew(pg, "Sample Pale v1"); pg.click("#delbrew"); confirm(pg); pg.wait_for_timeout(300)
+    pg.click("#tobin"); pg.wait_for_timeout(300); pg.locator("[data-binforget]").first.click(); confirm(pg); pg.wait_for_timeout(300)
+    check("bin: deleting for good empties the bin", "The bin is empty" in pg.inner_text("[data-test='bin']"))
+
+def items_all(pg):
+    tab(pg, "brews"); pg.click("[data-flt='all']"); pg.fill("#q", ""); pg.wait_for_timeout(400); return items(pg)
+
 def idb(pg, op, store, key=None, val=None): return pg.evaluate(IDB, [op, store, key, val])
 
 def run_real_app(pg, url):
@@ -657,6 +713,15 @@ def run_real_app(pg, url):
     tab(pg, "brews"); pg.locator("#main .list .item", has_text="Old Copy").click(); pg.wait_for_timeout(500)
     pg.click("#delbrew"); confirm(pg); pg.wait_for_timeout(2500)
     check("app: deleting a brew removes it here and from storage", "Old Copy" not in pg.inner_text("#main") and idb(pg, "get", "files", "brews/2019/2019-05-05_oldcopy.json") is None)
+    tf = idb(pg, "get", "files", "trash/2019-05-05_oldcopy.json")
+    check("app: the deleted brew is kept whole in storage's trash folder", tf is not None and tf["data"]["brew"]["batch"] == 4 and tf["data"]["path"] == "brews/2019/2019-05-05_oldcopy.json", tf and list(tf["data"]))
+    pg.locator("#tobin").click(); pg.wait_for_timeout(400); pg.locator("[data-binrestore='2019-05-05_oldcopy']").click(); pg.wait_for_timeout(2500)
+    check("app: restoring from the bin puts the file back and clears it from trash", idb(pg, "get", "files", "brews/2019/2019-05-05_oldcopy.json") is not None and idb(pg, "get", "files", "trash/2019-05-05_oldcopy.json") is None)
+    # another device deleted it: its bin entry arrives at the next sync
+    f = idb(pg, "get", "files", "brews/2019/2019-05-05_oldcopy.json"); idb(pg, "del", "files", "brews/2019/2019-05-05_oldcopy.json")
+    idb(pg, "put", "files", "trash/2019-05-05_oldcopy.json", {"data": {"schema": "brewlog/bin@1", "id": "2019-05-05_oldcopy", "deleted_at": "2026-11-29T12:00:00Z", "path": "brews/2019/2019-05-05_oldcopy.json", "brew": f["data"]}, "rev": "1"})
+    pg.reload(); pg.wait_for_timeout(2000); tab(pg, "brews")
+    check("app: a brew deleted on another device shows up in this device's bin", "Old Copy" not in pg.inner_text("#main .list") and pg.locator("[data-test='bin-note']").count() == 1)
 
     # every file the app wrote passes the same schemas tools/validate.py uses
     import jsonschema
@@ -664,7 +729,7 @@ def run_real_app(pg, url):
     cfg = {"vessels": "vessels", "equipment": "equipment", "water": "water", "brewday": "brewday-defaults", "ph-model": "ph-model", "water-guide": "water-guide"}
     bad = []
     for k in idb(pg, "keys", "files"):
-        d = idb(pg, "get", "files", k)["data"]; name = "brew" if k.startswith("brews/") else "index" if k == "index.json" else cfg.get(os.path.basename(k)[:-5])
+        d = idb(pg, "get", "files", k)["data"]; name = "brew" if k.startswith("brews/") else "bin" if k.startswith("trash/") else "index" if k == "index.json" else cfg.get(os.path.basename(k)[:-5])
         if not name: continue
         errs = [f"{'.'.join(map(str, e.path))}: {e.message[:80]}" for e in jsonschema.Draft202012Validator(sch[name]).iter_errors(d)]
         if errs: bad.append((k, errs[:3]))
@@ -681,7 +746,7 @@ def main():
         pg.on("pageerror", lambda e: errors.append(str(e))); pg.on("console", lambda m: print("   console:", m.text[:300]) if m.type == "warning" and "set aside" in m.text else None)
         pg.on("dialog", lambda d: (errors.append("browser pop-up used: " + d.message), d.dismiss()))
         pg.goto("file://" + preview); pg.wait_for_selector("#main .list .item")
-        try: run_preview(pg); run_gravity(pg); run_learned(pg); run_kettle(pg); run_tools_tm(pg); run_recipe(pg); run_stage(pg); run_build_a(pg); run_build_b(pg); run_splits(pg); run_layout(pg)
+        try: run_preview(pg); run_gravity(pg); run_learned(pg); run_kettle(pg); run_tools_tm(pg); run_recipe(pg); run_stage(pg); run_build_a(pg); run_build_b(pg); run_splits(pg); run_rename(pg); run_units(pg); run_layout(pg); run_bin(pg)
         except Exception as e: check(f"test run stopped: {str(e).splitlines()[0][:160]}", False)
         # hostile text everywhere
         hostile_dir = os.path.join(out, "hostile"); make_hostile(os.path.join(FIX, "sample-brewery"), hostile_dir)

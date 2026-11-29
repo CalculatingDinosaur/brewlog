@@ -1,4 +1,5 @@
 /* Settings: assembled from the sections features register (src/features/settings/) */
+import { unitField } from "../core/units.js";
 import { Config } from "../data/config.js";
 import { LocalDB } from "../data/localdb.js";
 import { LS, PREVIEW } from "../env.js";
@@ -8,13 +9,14 @@ import { $, esc, getp, lsSet, num, setp } from "../util.js";
 
 /* an input bound to a settings file value: data-cfg="file|path" */
 export function cfgInput(file, path, label, opt = {}) {
-  const v = getp(Config.get(file), path);
-  return `<div class="f ${opt.wide ? "wide" : ""}"><label>${esc(label)}</label><div class="row"><input ${opt.text ? "" : 'inputmode="decimal"'} data-cfg="${esc(file)}|${esc(path)}" ${opt.text ? 'data-text="1"' : ""} value="${esc(v ?? "")}" placeholder="${esc(opt.ph || "")}">${opt.unit ? `<span class="u">${esc(opt.unit)}</span>` : ""}</div>${opt.hint ? `<div class="prev">${esc(opt.hint)}</div>` : ""}</div>`;
+  const uf = unitField(opt.unit), raw = getp(Config.get(file), path), v = uf && raw != null && raw !== "" ? uf.show(raw) : raw;
+  return `<div class="f ${opt.wide ? "wide" : ""}"><label>${esc(label)}</label><div class="row"><input ${opt.text ? "" : 'inputmode="decimal"'} data-cfg="${esc(file)}|${esc(path)}" ${opt.text ? 'data-text="1"' : ""} ${uf ? `data-u="${esc(opt.unit)}"` : ""} value="${esc(v ?? "")}" placeholder="${esc(opt.ph || "")}">${opt.unit ? `<span class="u">${esc(uf ? uf.label : opt.unit)}</span>` : ""}</div>${opt.hint ? `<div class="prev">${esc(opt.hint)}</div>` : ""}</div>`;
 }
 export function bindCfg(root, after) {
   root.querySelectorAll("[data-cfg]").forEach(el => el.onchange = () => {
     const [file, path] = el.dataset.cfg.split("|");
-    const v = el.type === "checkbox" ? el.checked : el.dataset.text ? (el.value.trim() || null) : num(el.value);
+    let v = el.type === "checkbox" ? el.checked : el.dataset.text ? (el.value.trim() || null) : num(el.value);
+    if (el.dataset.u && v != null) v = unitField(el.dataset.u)?.store(v) ?? v;
     setp(Config.get(file), path, v); Config.save(file); lsSet("calib", null); toast("Saved"); after?.();
   });
 }

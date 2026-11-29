@@ -6,6 +6,7 @@ import { field } from "../../editing.js";
 import { S } from "../../state.js";
 import { $, esc } from "../../util.js";
 import { setCalc } from "../../views/brew.js";
+import { qty } from "../../core/units.js";
 import { extend } from "../registry.js";
 import { depthText } from "./mash.js";
 import { startSplits } from "./splits.js";
@@ -16,7 +17,7 @@ export function renderVolumes() {
   const el = $("#volexp"); if (!el) return;
   const { eq, sources, profile } = equipmentFor(S.cur), vols = expectedVolumes(eq, S.cur.recipe?.boil_min);
   const learnedUsed = Object.entries(sources).filter(([, s]) => s === "learned").map(([k]) => LEARNABLE[k].label.toLowerCase());
-  el.innerHTML = vols ? `Expected from ${esc(S.cur.recipe?.equipment || profile?.name || "equipment profile")}: ${vols.pre} gal pre-boil − ${vols.boiloff} boil-off = <b>${vols.post} gal post-boil</b> − ${vols.cooling} cooling shrink − ${vols.trub} kettle & chiller loss = <b>${vols.fermenter} gal</b> into the fermenter.
+  el.innerHTML = vols ? `Expected from ${esc(S.cur.recipe?.equipment || profile?.name || "equipment profile")}: ${esc(qty("volume", vols.pre))} pre-boil − ${esc(qty("volume", vols.boiloff))} boil-off = <b>${esc(qty("volume", vols.post))} post-boil</b> − ${esc(qty("volume", vols.cooling))} cooling shrink − ${esc(qty("volume", vols.trub))} kettle & chiller loss = <b>${esc(qty("volume", vols.fermenter))}</b> into the fermenter.
       <br><span class="note">Boil-off: ${esc(SRC[sources.boil_off])} · kettle loss: ${esc(SRC[sources.kettle_loss])}${learnedUsed.length ? "" : profile ? " · learned numbers can be switched on in Settings › Equipment" : ""}</span>`
     : `No equipment profile for this brew. Import the BeerXML, or pick a profile, to get expected volumes from boil-off and losses.`;
 }

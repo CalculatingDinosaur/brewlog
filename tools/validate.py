@@ -31,6 +31,10 @@ def main():
     brews, bv = {}, schema("brew")
     for f in sorted(glob.glob(os.path.join(d, "brews", "**", "*.json"), recursive=True)):
         rel = os.path.relpath(f, d).replace(os.sep, "/"); b = json.load(open(f)); check(bv, b, rel); brews[rel] = b
+    for f in sorted(glob.glob(os.path.join(d, "trash", "*.json"))):        # the recycling bin: the wrapper, and the brew inside it
+        rel = os.path.relpath(f, d).replace(os.sep, "/"); x = json.load(open(f)); check(schema("bin"), x, rel)
+        if isinstance(x.get("brew"), dict): check(bv, x["brew"], rel + " (brew)")
+        if os.path.basename(rel) != f"{x.get('id')}.json": errors.append(f"{rel}: file name does not match id {x.get('id')}")
     cfg = {}
     for name, sch in CONFIG_SCHEMA.items():
         p = os.path.join(d, "config", f"{name}.json")

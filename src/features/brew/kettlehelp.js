@@ -8,10 +8,13 @@ import { Config } from "../../data/config.js";
 import { commit } from "../../editing.js";
 import { S } from "../../state.js";
 import { $, esc, fsg } from "../../util.js";
+import { qtyFixed, unitField, unitOf } from "../../core/units.js";
 import { extend } from "../registry.js";
 
-const g2 = v => (+v).toFixed(2);
-const amount = lb => lb < 1 ? `${Math.max(1, Math.round(lb * 16))} oz` : `${g2(lb)} lb`;
+const kV = gal => esc(qtyFixed("volume", gal));
+/* a sugar amount in the grain unit: small amounts in oz or g */
+const amount = lb => unitOf("grain") === "kg" ? (lb < 1 ? `${Math.max(5, Math.round(lb * 453.59237 / 5) * 5)} g` : esc(qtyFixed("grain", lb)))
+  : lb < 1 ? `${Math.max(1, Math.round(lb * 16))} oz` : esc(qtyFixed("grain", lb));
 const BOIL_SRC = { learned: "learned boil-off", profile: "profile's boil-off", recipe: "recipe's boil-off" };
 
 /* everything the helper needs from the brew and its equipment; null when the kettle readings aren't in yet */
@@ -29,24 +32,24 @@ export function kettleState(b) {
 }
 
 function topOffHTML(k) {
-  if (k.topup) return `<p class="note">Water added: <b>${g2(k.topup)} gal</b> → ${g2(k.a.gal + k.topup)} gal in the kettle.</p>`;
+  if (k.topup) return `<p class="note">Water added: <b>${kV(k.topup)}</b> → ${kV(k.a.gal + k.topup)} in the kettle.</p>`;
   if (!k.top) return "";
   const ogAfter = add => predictBoil({ gal: k.a.gal, sg: k.a.sg, topup: add, minutes: k.minutes, evapPct: k.evapPct })?.og;
   return `<h3 class="h3">Top off</h3><ul class="results" data-test="topoff">${k.top.options.map(o => `<li>
-      Add <b>${g2(o.add)} gal</b> water → ${g2(o.gal)} gal at ${fsg(o.sg)} <span class="note">(${o.key === "gravity" ? "expected gravity" : "expected volume"}${ogAfter(o.add) ? ` · OG ≈ ${fsg(ogAfter(o.add))}` : ""})</span>
+      Add <b>${kV(o.add)}</b> water → ${kV(o.gal)} at ${fsg(o.sg)} <span class="note">(${o.key === "gravity" ? "expected gravity" : "expected volume"}${ogAfter(o.add) ? ` · OG ≈ ${fsg(ogAfter(o.add))}` : ""})</span>
       <button class="btn sm" data-logwater="${o.add}">Log it</button></li>`).join("")}</ul>
     ${k.top.short ? `<p class="note">Even at the expected volume you're about ${esc(k.top.short)} points short, so water alone can't make it up; see the boil options below.</p>` : ""}`;
 }
 function boilHTML(k, sugars) {
   if (!k.pred) return `<p class="note">For an end-of-boil estimate, give the brew's equipment profile a boil time and boil-off (Settings › Equipment).</p>`;
   const o = boilOptions(k.pred, { og: k.og }, sugars);
-  const head = `<h3 class="h3">End of the boil</h3><p data-test="boil-predict">Expected about <b>${g2(k.pred.post)} gal at ${fsg(k.pred.og)}</b>${k.og ? ` <span class="note">(target ${fsg(k.og)})</span>` : ""}
+  const head = `<h3 class="h3">End of the boil</h3><p data-test="boil-predict">Expected about <b>${kV(k.pred.post)} at ${fsg(k.pred.og)}</b>${k.og ? ` <span class="note">(target ${fsg(k.og)})</span>` : ""}
     <span class="note">· ${esc(k.minutes)} min boil, ${esc(BOIL_SRC[k.source] || "boil-off")} ${esc(k.evapPct)} %/hr · an estimate</span></p>`;
   if (!o || o.status === "on") return head + (o ? `<p class="note">On target.</p>` : "");
-  const line = x => x.key === "boil" ? `Boil <b>${x.minutes} min longer</b> → ${g2(x.gal)} gal at ${fsg(x.og)} <span class="note">· start the boil timer ${x.minutes} min late so hop additions keep their times</span>`
-    : x.key === "sugar" ? `Add <b>${amount(x.lb)} ${esc(x.name.charAt(0).toLowerCase() + x.name.slice(1))}</b> → ${g2(x.gal)} gal at ${fsg(x.og)}`
-    : x.key === "water" ? `Add <b>${g2(x.add)} gal water</b> → ${g2(x.gal)} gal at ${fsg(x.og)} <button class="btn sm" data-logwater="${x.add}">Log it</button>`
-    : `Or carry on: ${g2(x.gal)} gal at ${fsg(x.og)}`;
+  const line = x => x.key === "boil" ? `Boil <b>${x.minutes} min longer</b> → ${kV(x.gal)} at ${fsg(x.og)} <span class="note">· start the boil timer ${x.minutes} min late so hop additions keep their times</span>`
+    : x.key === "sugar" ? `Add <b>${amount(x.lb)} ${esc(x.name.charAt(0).toLowerCase() + x.name.slice(1))}</b> → ${kV(x.gal)} at ${fsg(x.og)}`
+    : x.key === "water" ? `Add <b>${kV(x.add)} water</b> → ${kV(x.gal)} at ${fsg(x.og)} <button class="btn sm" data-logwater="${x.add}">Log it</button>`
+    : `Or carry on: ${kV(x.gal)} at ${fsg(x.og)}`;
   return head + `<p class="warn">${Math.abs(o.diff)} points ${o.status === "low" ? "low" : "high"}.</p><ul class="results" data-test="boil-options">${o.options.map(x => `<li>${line(x)}</li>`).join("")}</ul>
     ${o.options.some(x => x.key === "sugar") ? `<p class="note">Plain sugars ferment out completely, so they leave the beer a little drier; DME is closest to wort. Sugars shown are set in Settings › Brew-day defaults.</p>` : ""}`;
 }
@@ -57,7 +60,7 @@ export function renderKettleHelp() {
   el.innerHTML = topOffHTML(k) + boilHTML(k, Config.get("brewday").sugars || DEFAULT_SUGARS);
   el.querySelectorAll("[data-logwater]").forEach(btn => btn.onclick = () => {
     const L = S.cur.lauter = S.cur.lauter || {}; L.topup_gal = Math.round(((L.topup_gal || 0) + +btn.dataset.logwater) * 100) / 100;
-    const box = [...document.querySelectorAll("[data-p]")].find(x => x.dataset.p === "lauter.topup_gal"); if (box) box.value = L.topup_gal;
+    const box = [...document.querySelectorAll("[data-p]")].find(x => x.dataset.p === "lauter.topup_gal"); if (box) box.value = unitField("gal").show(L.topup_gal);
     commit();
   });
 }

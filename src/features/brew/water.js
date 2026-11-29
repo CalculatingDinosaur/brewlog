@@ -5,6 +5,7 @@ import { bindInputs, commit } from "../../editing.js";
 import { S } from "../../state.js";
 import { toast } from "../../ui.js";
 import { $, esc, fmt, num, r } from "../../util.js";
+import { qty, unitField, unitOf } from "../../core/units.js";
 import { extend } from "../registry.js";
 import { bindWaterGuide, waterGuideHTML } from "./waterguide.js";
 import { icon } from "../../icons.js";
@@ -31,7 +32,7 @@ export function renderWater() {
   const ionTiles = o => `<div class="ions">${[["ca", "Ca"], ["mg", "Mg"], ["na", "Na"], ["cl", "Cl"], ["so4", "SO₄"], ["alk", "Alk"]].map(([k, l]) => `<div><b>${fmt(o[k], 0)}</b><span>${l}</span></div>`).join("")}</div>`;
   $("#water").innerHTML = `
     <p class="note" style="margin-top:0">Source: ${esc(w.source_profile.name || "water report")} · Ca ${esc(w.source_profile.ca)} · Mg ${esc(w.source_profile.mg)} · Alk ${esc(w.source_profile.alkalinity_caco3 ?? "?")} as CaCO₃</p>
-    <h3 style="font-size:.9rem;margin:6px 0">Mash · ${fmt(mashVol, 2)} gal</h3>
+    <h3 style="font-size:.9rem;margin:6px 0">Mash · ${esc(qty("volume", mashVol))}</h3>
     <div class="grid">${["gypsum", "cacl2", "epsom", "baking_soda", "chalk"].map(k => saltRow("mash", k)).join("")}
       <div class="f"><label>Lactic 88%</label><div class="row"><input inputmode="decimal" data-salt="mash.lactic_ml" value="${esc(w.mash.lactic_ml ?? "")}" placeholder="0"><span class="u">ml</span></div>${S.prev?.water?.mash?.lactic_ml ? `<div class="prev">prev <b>${esc(S.prev.water.mash.lactic_ml)}</b></div>` : ""}</div></div>
     <div class="mt">${ionTiles(ions)}</div>
@@ -40,9 +41,9 @@ export function renderWater() {
       <div><div class="note">Predicted mash pH</div><div class="big">${pred == null ? "–" : pred.toFixed(2)}</div></div>
       <div class="note">${cal?.n ? `Corrected using ${cal.n} of your brews (${cal.offset >= 0 ? "+" : ""}${cal.offset.toFixed(2)}${cal.sd ? ", typical error ±" + cal.sd.toFixed(2) : ""})` : "Not calibrated to your system yet — see Settings › pH model"}</div>
     </div>
-    ${needAcid != null ? `<p class="note">To reach your ${esc(tgt)} target, add about <b>${needAcid.toFixed(1)} ml</b> more lactic${needAcid > (mashVol || 0) * 1.25 ? ` <span class="warn">(above the 1.25 ml/gal taste threshold)</span>` : ""}.</p>` : `<p class="note">Import the BeerXML recipe to predict mash pH.</p>`}` : ""}
+    ${needAcid != null ? `<p class="note">To reach your ${esc(tgt)} target, add about <b>${needAcid.toFixed(1)} ml</b> more lactic${needAcid > (mashVol || 0) * 1.25 ? ` <span class="warn">(above the ${unitOf("volume") === "L" ? "0.33 ml/L" : "1.25 ml/gal"} taste threshold)</span>` : ""}.</p>` : `<p class="note">Import the BeerXML recipe to predict mash pH.</p>`}` : ""}
     ${waterGuideHTML(ions, prevIons, { pred, meas: b.mash?.ph }, w.style_profile, b.recipe?.style?.name || b.name)}
-    <h3 style="font-size:.9rem;margin:14px 0 6px">Sparge · <input data-p="water.sparge.volume_gal" inputmode="decimal" value="${esc(w.sparge.volume_gal ?? "")}" style="width:64px;padding:4px 6px"> gal</h3>
+    <h3 style="font-size:.9rem;margin:14px 0 6px">Sparge · <input data-p="water.sparge.volume_gal" data-u="gal" inputmode="decimal" value="${esc(unitField("gal").show(w.sparge.volume_gal) ?? "")}" style="width:64px;padding:4px 6px"> ${esc(unitOf("volume"))}</h3>
     <div class="grid">${["gypsum", "cacl2", "epsom", "baking_soda"].map(k => saltRow("sparge", k)).join("")}
       <div class="f"><label>Lactic 88%</label><div class="row"><input inputmode="decimal" data-salt="sparge.lactic_ml" value="${esc(w.sparge.lactic_ml ?? "")}" placeholder="0"><span class="u">ml</span></div></div></div>
     <div class="mt">${ionTiles(sIons)}</div>

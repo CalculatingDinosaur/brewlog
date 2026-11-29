@@ -1,6 +1,7 @@
 /* Timeline helpers. Pure. Events have a fixed `type` (see EVENT_TYPES) and a `label` you choose. */
 
 /* "13:37" → "1:37 PM" for display; times are stored 24-hour */
+import { qty, shownNum } from "./units.js";
 export function clock12(t) {
   const m = /^(\d{2}):(\d{2})$/.exec(t || ""); if (!m) return t || "";
   const h = +m[1]; return `${h % 12 || 12}:${m[2]} ${h < 12 ? "AM" : "PM"}`;
@@ -15,11 +16,11 @@ export function evDetails(e, b) {
     const last = b.timeline?.filter(x => x.type === "mash_check").at(-1) === e;
     const t = own ? d.temp_f : b.mash?.rest_middle_f, hi = d.temp_high_f, c = own ? d.corners_f : b.mash?.rest_corners_f;
     const ph = own ? d.ph : (last ? b.mash?.ph : null);
-    if (t != null) parts.push(`${t}${hi ? "–" + hi : ""}°F${c != null ? " middle" : ""}`);
-    if (c != null) parts.push(`${c}°F corners`);
+    if (t != null) parts.push(`${hi ? shownNum("temperature", t, 1) + "–" + qty("temperature", hi, 1) : qty("temperature", t, 1)}${c != null ? " middle" : ""}`);
+    if (c != null) parts.push(`${qty("temperature", c, 1)} corners`);
     if (ph != null) parts.push(`pH ${(+ph).toFixed(2)}`);
   }
-  if (d.runnings) parts.push(d.runnings.map(x => [x.gal != null ? x.gal + " gal" : null, x.sg != null ? "@ " + x.sg.toFixed(3) : null, x.ph != null ? "pH " + x.ph : null, x.time ? "(" + clock12(x.time) + ")" : null].filter(Boolean).join(" ")).join("; "));
+  if (d.runnings) parts.push(d.runnings.map(x => [x.gal != null ? qty("volume", x.gal) : null, x.sg != null ? "@ " + x.sg.toFixed(3) : null, x.ph != null ? "pH " + x.ph : null, x.time ? "(" + clock12(x.time) + ")" : null].filter(Boolean).join(" ")).join("; "));
   if (e.note) parts.push(e.note);
   return parts.join(" · ");
 }

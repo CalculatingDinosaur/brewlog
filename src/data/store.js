@@ -16,6 +16,7 @@ import { ask, toast } from "../ui.js";
 import { $, lsGet, lsSet, today } from "../util.js";
 
 import { brewPath, indexEntry } from "../core/indexentry.js";
+import { BIN_FOLDER, binEntry, binPath, planBinPull } from "../core/bin.js";
 const byDateDesc = (a, c) => (c.date || "").localeCompare(a.date || "");
 
 export const Store = {
@@ -25,6 +26,8 @@ export const Store = {
   revs: {},               // path → version last seen in storage
   pending: [],            // brew ids changed here, not yet in storage
   deleted: [],            // [{ id, path }] deleted here, not yet removed from storage
+  bin: [],                // recycling bin: [{ schema, id, deleted_at, path, brew }] (core/bin.js), kept in storage's trash/ folder
+  binOps: [],             // [{ op: "put" | "del", id }] bin changes not yet in storage
   index: { brews: [] },
   unreadable: [],         // [{ where, problems }] files set aside because they didn't pass the checks
   ready: false,
@@ -51,6 +54,7 @@ export const Store = {
     for (const [id, raw] of bases) { try { const b = upgradeBrew(raw); if (!checkFile("brew", b).length) this.bases.set(id, b); } catch {} }
     this.paths = meta.get("paths") || {}; this.revs = meta.get("revs") || {};
     this.pending = meta.get("pending") || []; this.deleted = meta.get("deleted") || [];
+    this.bin = meta.get("bin") || []; this.binOps = meta.get("binOps") || [];
     this.rebuildIndex(); this.ready = true;
   },
   /* Preview: start from the bundled data; brews edited in the preview are merged with it (three-way, same as syncing) */
@@ -64,7 +68,7 @@ export const Store = {
     for (const e of seed.index?.brews || []) if (e.file) this.paths[e.id] = e.file;
     this.pending = []; this.rebuildIndex();
   },
-  saveMeta() { return Promise.all([LocalDB.put("meta", "paths", this.paths), LocalDB.put("meta", "revs", this.revs), LocalDB.put("meta", "pending", this.pending), LocalDB.put("meta", "deleted", this.deleted)]); },
+  saveMeta() { return Promise.all([LocalDB.put("meta", "paths", this.paths), LocalDB.put("meta", "revs", this.revs), LocalDB.put("meta", "pending", this.pending), LocalDB.put("meta", "deleted", this.deleted), LocalDB.put("meta", "bin", this.bin), LocalDB.put("meta", "binOps", this.binOps)]); },
 
   /* ---------- reading ---------- */
   brew(id) { const b = this.brews.get(id); return b ? structuredClone(b) : null; },   // a copy to edit
@@ -90,19 +94,37 @@ export const Store = {
     if (!this.pending.includes(b.id)) this.pending.push(b.id);
     this.rebuildIndex(); this.saveMeta(); scheduleSync();
   },
-  /* delete a brew here and, at the next sync, from storage */
-  removeBrew(id) {
-    const path = this.paths[id];
+  /* delete a brew here and, at the next sync, from storage; toBin keeps it in the recycling bin (false only to undo creating one) */
+  removeBrew(id, { toBin = true, brew = null } = {}) {
+    const path = this.paths[id], b = brew || this.brews.get(id);
+    if (toBin && b) { this.bin = [...this.bin.filter(x => x.id !== id), binEntry(structuredClone(b), path)]; this.binOp("put", id); }
     this.brews.delete(id); this.bases.delete(id); LocalDB.del("brews", id); LocalDB.del("bases", id);
     this.pending = this.pending.filter(x => x !== id);
     if (path && this.revs[path]) this.deleted.push({ id, path });
     delete this.paths[id];
     this.rebuildIndex(); this.saveMeta(); scheduleSync();
   },
-  /* undo a delete that hasn't been synced yet */
-  restoreBrew(b) { this.deleted = this.deleted.filter(x => x.id !== b.id); this.saveLocal(b); },
   /* used to undo creating a brew that was never synced */
-  remove(id) { this.removeBrew(id); },
+  remove(id) { this.removeBrew(id, { toBin: false }); },
+
+  /* ---------- recycling bin ---------- */
+  binOp(op, id) { this.binOps = [...this.binOps.filter(x => x.id !== id), { op, id }]; },
+  /* take a brew out of the bin: it comes back as it was when deleted, and is sent to storage at the next sync */
+  restoreFromBin(id) {
+    const e = this.bin.find(x => x.id === id); if (!e) return null;
+    if (this.brews.has(id)) { this.dropFromBin(id); return this.brews.get(id); }   // already back (restored on another device)
+    const b = this.accept(structuredClone(e.brew), `recycling bin: ${id}`); if (!b) return null;
+    this.deleted = this.deleted.filter(x => x.id !== id);   // a delete not yet sent is simply cancelled
+    this.dropFromBin(id); this.saveLocal(b);
+    return b;
+  },
+  /* delete for good: from the bin here and, at the next sync, from storage's trash folder */
+  dropFromBin(id) {
+    this.bin = this.bin.filter(x => x.id !== id);
+    if (this.revs[binPath(id)]) this.binOp("del", id); else this.binOps = this.binOps.filter(x => x.id !== id);
+    this.saveMeta(); scheduleSync();
+  },
+  emptyBin() { for (const e of [...this.bin]) this.dropFromBin(e.id); },
 
   /* Merge two versions of a brew; asks which to keep only when the same value changed on both sides.
      preferRemote: when there is no shared history, the newer side wins conflicts instead of asking. */
@@ -149,12 +171,29 @@ export const Store = {
       delete this.paths[id]; if (p) delete this.revs[p];
     }
     for (const id of plan.unsynced) if (!this.pending.includes(id)) this.pending.push(id);   // here but never uploaded
+    await this.pullBin(c);
     for (const n of CONFIG_FILES) {
       if (Config.pending.includes(n)) continue;        // local edits win until uploaded
       try { const f = await c.read(`config/${n}.json`); if (f && Config.load(n, f.data)) { lsSet("cbase:" + n, f.data); this.revs[`config/${n}.json`] = f.rev; } else if (f) toast(`Settings file ${n}.json in storage couldn't be read — see Settings › Storage`, 5000); } catch {}
     }
     this.rebuildIndex(); await this.saveMeta(); lsSet("calib", null);
     if (plan.download.length || plan.goneRemotely.length) window.dispatchEvent(new window.CustomEvent("brewlog:pulled", { detail: plan }));
+  },
+  /* the bin in storage: new or changed entries are read, and entries gone from storage (restored or emptied elsewhere) leave here */
+  async pullBin(c) {
+    let listing = [];
+    try { listing = (await c.list(BIN_FOLDER)).filter(f => f.path.endsWith(".json")); } catch { return; }   // no bin folder yet
+    const plan = planBinPull(listing, { ids: this.bin.map(x => x.id), revs: this.revs, busy: this.binOps.map(x => x.id) });
+    for (const f of plan.download) {
+      try {
+        const d = await c.read(f.path); if (!d) continue;
+        const problems = checkFile("bin", d.data), b = problems.length ? null : this.accept(d.data.brew, f.path);
+        if (problems.length) { this.reject(f.path, problems); continue; }
+        if (!b || b.id !== idFromPath(f.path)) continue;
+        this.bin = [...this.bin.filter(x => x.id !== b.id), { ...d.data, brew: b }]; this.revs[f.path] = d.rev;
+      } catch (e) { console.warn("Couldn't read", f.path, e); }
+    }
+    for (const id of plan.gone) { this.bin = this.bin.filter(x => x.id !== id); delete this.revs[binPath(id)]; }
   },
   /* Send changes from this device. Writes are conditional: a file changed elsewhere since we last saw it is merged first. */
   async push() {
@@ -184,9 +223,20 @@ export const Store = {
       }
       this.pending = this.pending.filter(x => x !== id); await this.saveMeta();
     }
+    /* the bin goes first, so a deleted brew is safe in trash/ before its file is removed */
+    for (const o of [...this.binOps]) {
+      const path = binPath(o.id), e = this.bin.find(x => x.id === o.id);
+      if (o.op === "put" && e) this.revs[path] = await c.write(path, e, {});
+      else if (o.op === "del") { await c.remove(path, {}); delete this.revs[path]; }
+      this.binOps = this.binOps.filter(x => x !== o); await this.saveMeta();
+    }
     for (const x of [...this.deleted]) {
       try { await c.remove(x.path, { ifRev: this.revs[x.path] }); delete this.revs[x.path]; }
-      catch (e) { if (!e.conflict) throw e; toast("A deleted brew was changed on another device, so it was kept there", 5000); }
+      catch (e) {
+        if (!e.conflict) throw e;
+        toast("A deleted brew was changed on another device, so it was kept there", 5000);
+        if (this.bin.some(y => y.id === x.id)) this.dropFromBin(x.id);   // it lives on in brews/, so it doesn't belong in the bin
+      }
       this.deleted = this.deleted.filter(y => y !== x); await this.saveMeta();
     }
     for (const n of [...Config.pending]) {
@@ -206,7 +256,7 @@ export const Store = {
     await this.saveMeta();
   },
   /* After switching storage: everything here is new to the new place, so it is all sent (merging with anything already there) */
-  async startFresh() { this.revs = {}; this.bases.clear(); await LocalDB.clear("bases"); this.pending = []; this.deleted = []; Config.pending = [...CONFIG_FILES]; lsSet("config:pending", Config.pending); await this.saveMeta(); },
+  async startFresh() { this.revs = {}; this.bases.clear(); await LocalDB.clear("bases"); this.pending = []; this.deleted = []; this.binOps = this.bin.map(e => ({ op: "put", id: e.id })); Config.pending = [...CONFIG_FILES]; lsSet("config:pending", Config.pending); await this.saveMeta(); },
 };
 
 /* One-time move of older versions' localStorage copies into IndexedDB */
@@ -230,7 +280,7 @@ async function moveFromLocalStorage() {
 
 /* ============================================================ sync status and timing */
 export let syncTimer;
-export function pendingCount() { return Store.pending.length + Store.deleted.length + Config.pending.length; }
+export function pendingCount() { return Store.pending.length + Store.deleted.length + Store.binOps.length + Config.pending.length; }
 export function scheduleSync(ms = 1500) {
   if (PREVIEW) { Store.pending = []; Config.pending = []; return showSync(); }
   clearTimeout(syncTimer); syncTimer = setTimeout(sync, ms); showSync();

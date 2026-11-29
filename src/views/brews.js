@@ -7,6 +7,7 @@ import { Config } from "../data/config.js";
 import { Store } from "../data/store.js";
 import { commit, setCurrent } from "../editing.js";
 import { go } from "../nav.js";
+import { openCard } from "./settings.js";
 import { S } from "../state.js";
 import { ask, toast } from "../ui.js";
 import { $, esc, fmt, fsg, lsGet, lsSet, today } from "../util.js";
@@ -40,7 +41,9 @@ export function viewBrews() {
         <div class="t"><b>${e.favorite ? '<span class="star">★</span> ' : ""}${esc(e.name)}${e.version ? " v" + esc(e.version) : ""}</b>
           <span>${e.batch ? "#" + esc(e.batch) + " · " : ""}${esc(showDate(e))}${e.system ? " · " + esc(sysName(e.system)) : ""}${e.status && e.status !== "brewed" ? " · " + esc(e.status) : ""}${Store.pending.includes(e.id) ? " · ⟳" : ""}</span></div>
         <div class="n">${e.og ? `${fsg(e.og)}${e.fg ? " → " + fsg(e.fg) : ""}` : ""}<br>${e.og && e.fg ? `<b>${fmt(B.abv(e.og, e.fg), 1)}%</b> ABV` : e.mash_eff ? fmt(e.mash_eff, 0) + "% mash" : ""}</div>
-      </div>`).join("") || `<p class="note">No brews match.</p>`}</div>`;
+      </div>`).join("") || `<p class="note">No brews match.</p>`}</div>
+    ${Store.bin.length ? `<p class="note" data-test="bin-note">${icon("trash")} ${Store.bin.length} deleted brew${Store.bin.length > 1 ? "s" : ""} in the recycling bin <button class="btn sm" id="tobin">Open the bin</button></p>` : ""}`;
+  $("#tobin")?.addEventListener("click", () => { go("settings"); openCard("Recycling bin"); });
   $("#q").oninput = e => { lsSet("q", e.target.value); clearTimeout(viewBrews.t); viewBrews.t = setTimeout(() => { viewBrews(); const i = $("#q"); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }, 250); };
   $("#main").querySelectorAll("[data-flt]").forEach(el => el.onclick = () => { lsSet("filter", el.dataset.flt); viewBrews(); });
   $("#main").querySelectorAll(".item").forEach(el => el.onclick = () => openBrew(el.dataset.id));

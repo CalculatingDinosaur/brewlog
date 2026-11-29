@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "brewlog/bin@1",
+  "title": "A deleted brew in the recycling bin (trash/<id>.json); the brew inside is checked against the brew schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "id", "deleted_at", "brew"],
+  "properties": {
+    "schema": { "const": "brewlog/bin@1" },
+    "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._-]{2,80}$" },
+    "deleted_at": { "type": "string", "minLength": 10 },
+    "path": { "type": ["string", "null"], "description": "Where the brew file was before it was deleted" },
+    "brew": { "type": "object" }
+  }
+}

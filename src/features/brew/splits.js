@@ -5,6 +5,7 @@ import { commit, confirmRemove, field } from "../../editing.js";
 import { S } from "../../state.js";
 import { $, esc } from "../../util.js";
 import { viewBrew } from "../../views/brew.js";
+import { qty } from "../../core/units.js";
 import { extend } from "../registry.js";
 import { hopTableHTML } from "./recipe.js";
 import { icon } from "../../icons.js";
@@ -15,7 +16,7 @@ export function startSplits(b) {
   commit(); viewBrew();
 }
 
-const totalText = b => { const t = splitsGal(b); return t ? `Splits add up to <b>${t} gal</b>.` : ""; };
+const totalText = b => { const t = splitsGal(b); return t ? `Splits add up to <b>${esc(qty("volume", t))}</b>.` : ""; };
 function splitHTML(b, s, i) {
   const rec = splitRecipe(b, s), p = k => `splits.${i}.${k}`;
   return `<section class="split mt" data-test="split">
