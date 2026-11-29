@@ -2,6 +2,6 @@
 *preview*.html
 demo.html
 # personal data folders
-data/
-BrewLog/
+/data/
+/BrewLog/
 __pycache__/
