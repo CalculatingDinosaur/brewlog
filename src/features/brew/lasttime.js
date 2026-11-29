@@ -2,7 +2,7 @@
 import { lastTime } from "../../core/brewplan.js";
 import { Config } from "../../data/config.js";
 import { S } from "../../state.js";
-import { esc } from "../../util.js";
+import { esc, verHTML } from "../../util.js";
 import { extend } from "../registry.js";
 
 /* ---------- Last time ---------- */
@@ -10,7 +10,7 @@ export function lastTimeHTML(prev) {
   const lt = lastTime(prev, Config.get("ph-model"));
   if (!lt) return "";
   const t = lt.tasting;
-  return `<details class="lasttime" data-test="last-time" ${S.cur?.status === "planned" ? "open" : ""}><summary class="note">Last time: <b>${esc(prev.date)}</b>${prev.version ? " v" + esc(prev.version) : ""}${lt.favorite ? " ★" : ""}${lt.tweaks.length ? ` · ${lt.tweaks.length} suggestion${lt.tweaks.length > 1 ? "s" : ""}` : ""}</summary>
+  return `<details class="lasttime" data-test="last-time" ${S.cur?.status === "planned" ? "open" : ""}><summary class="note">Last time: <b>${esc(prev.date)}</b>${verHTML(prev.version)}${lt.favorite ? " ★" : ""}${lt.tweaks.length ? ` · ${lt.tweaks.length} suggestion${lt.tweaks.length > 1 ? "s" : ""}` : ""}</summary>
     ${lt.misses.length ? `<ul class="lt">${lt.misses.map(x => `<li class="${x.ok ? "ok" : "miss"}">${esc(x.text)}</li>`).join("")}</ul>` : `<p class="note">No targets recorded to compare against.</p>`}
     ${t ? `<p class="note">Tasting ${esc(t.date)}: ${t.overall ? "★".repeat(t.overall) + "☆".repeat(5 - t.overall) : ""}${t.again ? ` · brew again: ${esc(t.again)}` : ""}${t.notes ? ` · “${esc(t.notes)}”` : ""}</p>` : ""}
     ${lt.notes.length ? `<p class="note">Notes: ${lt.notes.map(n => `“${esc(n)}”`).join(" ")}</p>` : ""}

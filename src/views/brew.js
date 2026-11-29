@@ -1,6 +1,6 @@
 /* The brew screen: a top card (date, status, favorite, undo/redo, key numbers) plus whatever features register
    (see src/features/registry.js). Each card lives in src/features/brew/. */
-import { processFor, calibration, previousOf, recompute, setStatus, titleOf } from "../brew.js";
+import { processFor, calibration, previousOf, recompute, setStatus, titleHTML } from "../brew.js";
 import { mashEffOf } from "../core/derive.js";
 import { Store } from "../data/store.js";
 import { bindInputs, commit, field, redo, setCurrent, showRename, undo, updUndo } from "../editing.js";
@@ -11,7 +11,7 @@ import { defaultOpen, orderCards, STEP_CARD } from "../core/stage.js";
 import { nextStepIndex } from "../core/timeline.js";
 import { Config } from "../data/config.js";
 import { S } from "../state.js";
-import { $, esc, fmt, fsg, lsGet, setp } from "../util.js";
+import { $, esc, fmt, fsg, lsGet, setp, verHTML } from "../util.js";
 
 let ctx = null;
 export function brewCtx() { return ctx; }
@@ -50,7 +50,7 @@ export async function viewBrew() {
   if (!S.cur) { const id = lsGet("current", null); const b = id && Store.brew(id); if (b) { setCurrent(b); S.prev = await previousOf(b); } }
   if (!S.cur) { $("#main").innerHTML = `<div class="card"><p>No brew open. Pick one from <b>Brews</b> or import a BeerXML recipe.</p></div>`; return; }
   const b = S.cur; recompute(b);
-  $("#title").textContent = titleOf(b); showRename(true);
+  $("#title").innerHTML = titleHTML(b); showRename(true);
   ctx = { b, prev: S.prev, cal: await calibration(), phOn: Config.get("ph-model").enabled, open: b.status !== "brewed" };
   const proc = processFor(b), current = currentCard(b), results = resultsFor(b, { targetPH: Config.get("ph-model").target_ph });
   const cards = orderCards(extensions("brew.card").filter(c => !(proc.automated && MANUAL_ONLY_CARDS.has(c.id)) && shown(c, b)), b.status, current, Config.get("brewday").card_order || "stage");
@@ -70,7 +70,7 @@ export async function viewBrew() {
       <button class="btn sm ${b.favorite ? "pri" : ""}" id="fav">${b.favorite ? "★ Favorite" : "☆ Mark favorite"}</button>
       <button class="btn sm" id="undo">↶ Undo</button>
       <button class="btn sm" id="redo">↷ Redo</button>
-      ${extensions("brew.action").map(a => `<button class="btn sm" id="${esc(a.id)}" data-action="${esc(a.id)}">${esc(a.label)}</button>`).join("")}
+      ${extensions("brew.action").filter(a => shown(a, b)).map(a => `<button class="btn sm" id="${esc(a.id)}" data-action="${esc(a.id)}">${esc(a.label)}</button>`).join("")}
     </div>
     ${b.batch ? `<p class="note mt" data-test="batch">Batch #${esc(b.batch)}${b.date_precision === "month" ? " · only the month is known" : ""}</p>` : b.status === "brewed" ? "" : `<p class="note mt">Gets the next batch number when you mark it brewed.</p>`}
     ${b.status === "brewed" && results.length ? `<div class="kpis results mt" data-test="results" id="results">${resultsHTML(results)}</div>` : `<div class="kpis mt">
@@ -78,7 +78,7 @@ export async function viewBrew() {
       <div class="kpi"><div class="l">OG</div><div class="v" data-calc="kog"></div><div class="p">target ${fsg(b.knockout?.expected?.og)}</div></div>
       <div class="kpi"><div class="l">Mash pH</div><div class="v" data-calc="kph"></div><div class="p" data-calc="kphp"></div></div>
     </div>`}
-    ${S.prev ? `<p class="note mt">Comparing with your last ${esc(S.prev.name)}: <b>${esc(S.prev.date)}</b>${S.prev.version ? " (v" + esc(S.prev.version) + ")" : ""}</p>` : `<p class="note mt">No earlier brew-day notes for this recipe.</p>`}
+    ${S.prev ? `<p class="note mt">Comparing with your last ${esc(S.prev.name)}: <b>${esc(S.prev.date)}</b>${verHTML(S.prev.version)}</p>` : `<p class="note mt">No earlier brew-day notes for this recipe.</p>`}
     ${extensions("brew.header").map(h => safely(() => h.render(ctx), failedCard(h.id))).join("")}
   </div>
   ${cards.map(c => `<div class="cardwrap" data-card="${esc(c.id)}">${safely(() => c.render(ctx), failedCard(c.id))}</div>`).join("\n")}`;

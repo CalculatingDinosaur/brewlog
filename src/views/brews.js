@@ -10,7 +10,7 @@ import { go } from "../nav.js";
 import { openCard } from "./settings.js";
 import { S } from "../state.js";
 import { ask, toast } from "../ui.js";
-import { $, esc, fmt, fsg, lsGet, lsSet, today } from "../util.js";
+import { $, esc, fmt, fsg, lsGet, lsSet, today, verHTML } from "../util.js";
 
 /* "2026-06-01", or "Aug 2005" when only the month is known */
 export function showDate(e) {
@@ -24,7 +24,7 @@ export function showDate(e) {
 const sysName = id => Config.get("equipment").systems.find(s => s.id === id)?.name || id;
 export function viewBrews() {
   const q = lsGet("q", ""), flt = lsGet("filter", "all");
-  const list = Store.index.brews.filter(e => (!q || (e.name + (e.version ? " v" + e.version : "") + " " + (e.date || "") + " #" + (e.batch ?? "")).toLowerCase().includes(q.toLowerCase()))
+  const list = Store.index.brews.filter(e => (!q || (e.name + (e.version ? ` v${e.version} (v${e.version})` : "") + " " + (e.date || "") + " #" + (e.batch ?? "")).toLowerCase().includes(q.toLowerCase()))
       && (flt === "all" || (flt === "fav" && e.favorite) || (flt === "planned" && e.status !== "brewed")))
     .sort((a, c) => (c.date || "").localeCompare(a.date || ""));
   const chip = (k, l) => `<button class="btn sm ${flt === k ? "pri" : ""}" data-flt="${k}">${l}</button>`;
@@ -38,7 +38,7 @@ export function viewBrews() {
     <div class="card list">${list.slice(0, 400).map(e => `
       <div class="item" data-id="${esc(e.id)}">
         <span class="swatch" ${srmColor(e.srm) ? `style="background:${srmColor(e.srm)}" title="${esc(Math.round(e.srm))} SRM"` : 'data-none="1"'}></span>
-        <div class="t"><b>${e.favorite ? '<span class="star">★</span> ' : ""}${esc(e.name)}${e.version ? " v" + esc(e.version) : ""}</b>
+        <div class="t"><b>${e.favorite ? '<span class="star">★</span> ' : ""}${esc(e.name)}${verHTML(e.version)}</b>
           <span>${e.batch ? "#" + esc(e.batch) + " · " : ""}${esc(showDate(e))}${e.system ? " · " + esc(sysName(e.system)) : ""}${e.status && e.status !== "brewed" ? " · " + esc(e.status) : ""}${Store.pending.includes(e.id) ? " · ⟳" : ""}</span></div>
         <div class="n">${e.og ? `${fsg(e.og)}${e.fg ? " → " + fsg(e.fg) : ""}` : ""}<br>${e.og && e.fg ? `<b>${fmt(B.abv(e.og, e.fg), 1)}%</b> ABV` : e.mash_eff ? fmt(e.mash_eff, 0) + "% mash" : ""}</div>
       </div>`).join("") || `<p class="note">No brews match.</p>`}</div>
@@ -65,7 +65,7 @@ export function importBeerXML(text) {
   let recs; try { recs = parseBeerXML(text); } catch (e) { return toast("Not a BeerXML file"); }
   if (!recs.length) return toast("No recipes in that file");
   const choose = recs.length === 1 ? Promise.resolve(recs[0]) : new Promise(res => {
-    $("#main").innerHTML = `<div class="card"><h2>Which recipe?</h2><div class="list">${recs.map((x, i) => `<div class="item" data-i="${i}"><div class="t"><b>${esc(x.name)}${x.version ? " v" + esc(x.version) : ""}</b><span>${esc(x.date || "")} · ${x.recipe.fermentables.length} grains · ${x.recipe.hops.length} hops</span></div></div>`).join("")}</div></div>`;
+    $("#main").innerHTML = `<div class="card"><h2>Which recipe?</h2><div class="list">${recs.map((x, i) => `<div class="item" data-i="${i}"><div class="t"><b>${esc(x.name)}${verHTML(x.version)}</b><span>${esc(x.date || "")} · ${x.recipe.fermentables.length} grains · ${x.recipe.hops.length} hops</span></div></div>`).join("")}</div></div>`;
     $("#main").querySelectorAll(".item").forEach(el => el.onclick = () => res(recs[+el.dataset.i]));
   });
   choose.then(async x => {

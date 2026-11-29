@@ -2,7 +2,7 @@
    (and one import line in features/index.js), not editing the screens.
 
    Slots (each item may have `order`; lower comes first):
-     brew.action   { id, label, run(b) }                         buttons in the brew's top card (Summary, Print, …)
+     brew.action   { id, label, run(b), show?(b) }                       buttons in the brew's top card (Summary, Print, …)
      brew.header   { id, render(ctx) → html }                    extra lines under the top card's comparison
      brew.card     { id, render(ctx) → html, bind(ctx), show?(b) } the brew screen's cards (show: only for some brews)
      brew.refresh  { id, run(ctx) }                              after every edit (worked-out numbers, summaries)

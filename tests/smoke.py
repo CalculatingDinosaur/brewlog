@@ -40,7 +40,7 @@ def run_preview(pg):
 
     # ---- planned brew, compared with the previous brew of the same recipe ----
     open_brew(pg, "Sample Pale v2.0")
-    check("title", pg.inner_text("#title") == "Sample Pale v2.0", pg.inner_text("#title"))
+    check("title", pg.inner_text("#title") == "Sample Pale (v2.0)", pg.inner_text("#title"))
     check("compares with previous Sample Pale (2025-04-12)", "2025-04-12" in pg.inner_text("#main .card"))
     check("no batch # field on brew day", pg.locator("[data-p='log.batch']").count() == 0)
     vol = pg.inner_text("#volexp")
@@ -214,7 +214,7 @@ def run_preview(pg):
     fc.value.set_files(os.path.join(FIX, "sample-recipe.xml")); pg.wait_for_timeout(300)
     check("re-import asks before updating an existing brew", "already in your log" in pg.inner_text(".modal p"))
     confirm(pg); pg.wait_for_timeout(300)
-    check("re-import opens that brew", pg.inner_text("#title") == "Sample Pale v2.0", pg.inner_text("#title"))
+    check("re-import opens that brew", pg.inner_text("#title") == "Sample Pale (v2.0)", pg.inner_text("#title"))
     tab(pg, "settings"); open_all(pg)
     check("equipment from BeerXML not duplicated", pg.locator(".eqprof h3", has_text="Sample System").count() == 1)
 
@@ -599,19 +599,23 @@ def run_splits(pg):
     check("splits: removing them all removes the card", pg.locator("[data-card='splits']").count() == 0 and pg.locator("[data-test='split-start']").count() == 1)
 
 def run_rename(pg):
-    """The header pencil renames the open brew; it's hidden elsewhere"""
+    """The header pencil edits the open brew's name and version; it's hidden elsewhere"""
     tab(pg, "brews")
     check("rename: no pencil on the brew list", pg.locator("#rename").is_hidden())
-    pg.click("[data-flt='all']"); pg.fill("#q", "Oatmeal Stout"); pg.wait_for_timeout(400); pg.locator("#main .list .item").first.click(); pg.wait_for_timeout(500)
-    check("rename: a pencil next to the brew's name", pg.locator("#rename").is_visible() and "Oatmeal Stout" in pg.inner_text("#title"))
-    pg.click("#rename"); pg.wait_for_selector(".modal #askv")
-    check("rename: the box starts with the current name", pg.input_value(".modal #askv") == "Oatmeal Stout", pg.input_value(".modal #askv"))
-    pg.fill(".modal #askv", "Oat Stout Renamed"); pg.click(".modal [data-a='1']"); pg.wait_for_timeout(400)
-    check("rename: the header shows the new name", "Oat Stout Renamed" in pg.inner_text("#title"), pg.inner_text("#title"))
-    tab(pg, "brews"); pg.fill("#q", "Oat Stout Renamed"); pg.wait_for_timeout(400)
+    open_brew(pg, "Sample Pale v2.0")
+    check("rename: a pencil next to the brew's name", pg.locator("#rename").is_visible() and "Sample Pale (v2.0)" in pg.inner_text("#title"))
+    pg.click("#rename"); pg.wait_for_selector(".modal [data-askf='name']")
+    check("rename: the box has the name and the version, separately", pg.input_value(".modal [data-askf='name']") == "Sample Pale" and pg.input_value(".modal [data-askf='version']") == "2.0",
+          [pg.input_value(".modal [data-askf='name']"), pg.input_value(".modal [data-askf='version']")])
+    pg.fill(".modal [data-askf='name']", "Pale Renamed"); pg.fill(".modal [data-askf='version']", "v3.1"); pg.click(".modal [data-a='1']"); pg.wait_for_timeout(400)
+    check("rename: both change, and a leading v isn't doubled", pg.inner_text("#title").strip() == "Pale Renamed (v3.1)", pg.inner_text("#title"))
+    check("rename: the version is set apart in a lighter style", pg.locator("#title .ver").inner_text() == "(v3.1)")
+    pg.click("#rename"); pg.wait_for_selector(".modal [data-askf='name']"); pg.fill(".modal [data-askf='version']", ""); pg.click(".modal [data-a='1']"); pg.wait_for_timeout(400)
+    check("rename: clearing the version removes it", pg.inner_text("#title").strip() == "Pale Renamed", pg.inner_text("#title"))
+    tab(pg, "brews"); pg.fill("#q", "Pale Renamed"); pg.wait_for_timeout(400)
     check("rename: the brew list shows it too", pg.locator("#main .list .item").count() >= 1 and pg.locator("#rename").is_hidden())
     pg.locator("#main .list .item").first.click(); pg.wait_for_timeout(400)
-    pg.click("#rename"); pg.wait_for_selector(".modal #askv"); pg.fill(".modal #askv", "Oatmeal Stout"); pg.click(".modal [data-a='1']"); pg.wait_for_timeout(300)
+    pg.click("#rename"); pg.wait_for_selector(".modal [data-askf='name']"); pg.fill(".modal [data-askf='name']", "Sample Pale"); pg.fill(".modal [data-askf='version']", "2.0"); pg.click(".modal [data-a='1']"); pg.wait_for_timeout(300)
 
 def run_units(pg):
     """Settings › Units: metric shows converted values everywhere, typing in metric stores the imperial value, and back again"""
@@ -653,6 +657,29 @@ def run_bin(pg):
 
 def items_all(pg):
     tab(pg, "brews"); pg.click("[data-flt='all']"); pg.fill("#q", ""); pg.wait_for_timeout(400); return items(pg)
+
+def run_jsonedit(pg):
+    """Settings › Advanced turns on Edit JSON; edits are checked, shown, saved and undoable"""
+    open_brew(pg, "Oatmeal Stout")
+    check("json: no Edit JSON button until it's turned on", pg.locator("#editjson").count() == 0)
+    tab(pg, "settings"); open_all(pg); pg.check("#advjson"); pg.wait_for_timeout(200)
+    open_brew(pg, "Oatmeal Stout"); pg.click("#editjson"); pg.wait_for_selector("[data-test='json-editor'] #jsont")
+    text = pg.input_value("#jsont"); import json as _j; data = _j.loads(text)
+    check("json: the editor holds the brew's whole record", data.get("name") == "Oatmeal Stout" and "id" in data)
+    pg.fill("#jsont", text[:-3]); pg.click("#jsonsave"); pg.wait_for_timeout(200)
+    check("json: broken JSON isn't saved, and says why", "Not valid JSON" in pg.inner_text("[data-test='json-problems']"))
+    bad = dict(data, id="someone-else"); pg.fill("#jsont", _j.dumps(bad)); pg.click("#jsonsave"); pg.wait_for_timeout(200)
+    check("json: the id can't be changed", "id can't change" in pg.inner_text("[data-test='json-problems']"))
+    good = dict(data); good.setdefault("mash", {}); good["mash"] = dict(good["mash"], rest_target_f=151.5)
+    pg.fill("#jsont", _j.dumps(good)); pg.click("#jsonsave"); pg.wait_for_selector(".modal .box p >> text=mash.rest_target_f")
+    check("json: before saving it lists what changed", "mash.rest_target_f" in pg.inner_text(".modal:last-of-type .box"))
+    pg.click(".modal:last-of-type [data-a='1']"); pg.wait_for_timeout(400); open_all(pg)
+    check("json: the saved value shows on the card", pg.input_value("[data-p='mash.rest_target_f']") == "151.5", pg.input_value("[data-p='mash.rest_target_f']"))
+    pg.click("#undo"); pg.wait_for_timeout(400); open_all(pg)
+    check("json: Undo takes the edit back", pg.input_value("[data-p='mash.rest_target_f']") != "151.5")
+    tab(pg, "settings"); open_all(pg); pg.uncheck("#advjson"); pg.wait_for_timeout(200)
+    open_brew(pg, "Oatmeal Stout")
+    check("json: turning it off hides the button again", pg.locator("#editjson").count() == 0)
 
 def idb(pg, op, store, key=None, val=None): return pg.evaluate(IDB, [op, store, key, val])
 
@@ -746,7 +773,7 @@ def main():
         pg.on("pageerror", lambda e: errors.append(str(e))); pg.on("console", lambda m: print("   console:", m.text[:300]) if m.type == "warning" and "set aside" in m.text else None)
         pg.on("dialog", lambda d: (errors.append("browser pop-up used: " + d.message), d.dismiss()))
         pg.goto("file://" + preview); pg.wait_for_selector("#main .list .item")
-        try: run_preview(pg); run_gravity(pg); run_learned(pg); run_kettle(pg); run_tools_tm(pg); run_recipe(pg); run_stage(pg); run_build_a(pg); run_build_b(pg); run_splits(pg); run_rename(pg); run_units(pg); run_layout(pg); run_bin(pg)
+        try: run_preview(pg); run_gravity(pg); run_learned(pg); run_kettle(pg); run_tools_tm(pg); run_recipe(pg); run_stage(pg); run_build_a(pg); run_build_b(pg); run_splits(pg); run_rename(pg); run_units(pg); run_layout(pg); run_bin(pg); run_jsonedit(pg)
         except Exception as e: check(f"test run stopped: {str(e).splitlines()[0][:160]}", False)
         # hostile text everywhere
         hostile_dir = os.path.join(out, "hostile"); make_hostile(os.path.join(FIX, "sample-brewery"), hostile_dir)

@@ -8,6 +8,7 @@ import { BREW_SCHEMA } from "./core/migrate.js";
 import { fullVolumeStrike, isAutomated, methodFromMashName, spargeMethodOf, stepsFor } from "./core/process.js";
 import { effectiveEquipment, learnedFor, thermalMassTableFor } from "./core/learned.js";
 import { derive } from "./core/derive.js";
+import { esc, verHTML } from "./util.js";
 import { S } from "./state.js";
 import { normName, r, slug, today } from "./util.js";
 
@@ -115,4 +116,6 @@ export function recompute(b) {
   if (m?.ph_readings?.length) m.ph = (m.ph_readings.find(x => x.where === "mash") || m.ph_readings[0]).value;
   return S.calc;
 }
-export const titleOf = b => b ? `${b.name}${b.version ? " v" + b.version : ""}` : "BrewLog";
+export const titleOf = b => b ? `${b.name}${b.version ? ` (v${b.version})` : ""}` : "BrewLog";
+/* the same as HTML, with the version in a lighter style */
+export const titleHTML = b => b ? `${esc(b.name)}${verHTML(b.version)}` : "BrewLog";

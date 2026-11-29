@@ -1,4 +1,4 @@
-import { recompute, withSections, titleOf } from "./brew.js";
+import { recompute, withSections, titleHTML } from "./brew.js";
 import { GRAVITY_UNITS, defaultUnit, gravityCfg, readEntry, toSG } from "./core/gravity.js";
 import { Config } from "./data/config.js";
 import { Store } from "./data/store.js";
@@ -66,13 +66,16 @@ function gravityEntry(root, el, typed) {
   if (note) note.innerHTML = unit !== "sg" && sg != null ? sgNote(S.cur.readings[path], sg) : "";
   return sg;
 }
-/* rename the open brew (the header's pencil); its id and file stay the same */
+/* rename the open brew (the header's pencil): name and version; its id and file stay the same */
 export async function renameBrew() {
   if (!S.cur) return;
-  const name = await ask("Brew name", { input: true, value: S.cur.name, ok: "Save" });
-  if (!name || name === S.cur.name) return;
-  S.cur.name = name.slice(0, 120); commit();
-  $("#title").textContent = titleOf(S.cur);
+  const r = await ask("Edit brew name", { ok: "Save", fields: [{ id: "name", label: "Name", value: S.cur.name }, { id: "version", label: "Version", value: S.cur.version ?? "", ph: "optional, e.g. 1.0" }] });
+  if (!r) return;
+  if (!r.name) return toast("A brew needs a name");
+  const version = r.version.replace(/^v(?=\d)/i, "").slice(0, 40) || null;   // "v1.0" and "1.0" both mean version 1.0
+  if (r.name === S.cur.name && version === (S.cur.version ?? null)) return;
+  S.cur.name = r.name.slice(0, 120); S.cur.version = version; commit();
+  $("#title").innerHTML = titleHTML(S.cur);
 }
 /* the pencil shows only while a brew is open */
 export function showRename(on) {
@@ -91,7 +94,7 @@ export function bindInputs(root) {
       if (el.dataset.sg) v = gravityEntry(root, el, v);
       else if (el.dataset.u && v != null) v = unitField(el.dataset.u)?.store(v) ?? v;
       setp(S.cur, el.dataset.p, v); commit();
-      if (el.dataset.p === "date") $("#title").textContent = titleOf(S.cur);
+      if (el.dataset.p === "date") $("#title").innerHTML = titleHTML(S.cur);
     });
   });
 }

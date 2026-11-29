@@ -3,6 +3,8 @@ import { toast } from "./ui.js";
 
 /* ============================================================ tiny utils */
 export const $ = (s, el = document) => el.querySelector(s);
+/* a brew's version beside its name: "(v1.0)", set apart in a lighter style (.ver) */
+export const verHTML = v => v ? ` <span class="ver">(v${esc(v)})</span>` : "";
 export const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
 export const num = v => { if (v === "" || v == null) return null; const n = Number(v); return Number.isFinite(n) ? n : null; };
 export const r = (v, d = 1) => v == null || !Number.isFinite(v) ? null : Math.round(v * 10 ** d) / 10 ** d;

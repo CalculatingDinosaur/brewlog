@@ -16,6 +16,11 @@ html,body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-
 header{position:sticky;top:0;z-index:5;background:#1f2a24;color:#f3efe4;padding:calc(env(safe-area-inset-top) + 10px) 14px 10px;display:flex;align-items:center;gap:10px}
 header h1{font-size:1.05rem;margin:0;flex:0 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:.01em}
 header button{background:transparent;color:inherit;border:1px solid #ffffff40;border-radius:var(--r);padding:6px 10px;font-size:.85rem}
+
+.modal .askl{display:block;font-size:var(--t-s);color:var(--muted);margin-top:10px}
+.modal .askl input{display:block;width:100%;margin-top:4px;font-size:1rem}
+.ver{font-weight:400;color:var(--muted)}
+header .ver{color:#c3cbbf}
 header #rename{border:0;padding:4px;line-height:0;flex:none}
 header .ic{color:currentColor}
 #sync{margin-left:auto;font-size:.75rem;opacity:.85;white-space:nowrap}
@@ -89,6 +94,8 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 .hide{display:none!important}
 .modal{position:fixed;inset:0;background:#0008;display:flex;align-items:center;justify-content:center;z-index:30;padding:16px}
 .modal .box{background:var(--card);color:var(--ink);border-radius:var(--r);padding:16px;width:min(520px,100%);max-height:90vh;overflow:auto}
+.modal .box.wide{width:min(900px,100%)}
+.modal #jsont{width:100%;min-height:50vh;font:12px/1.45 ui-monospace,monospace;white-space:pre;overflow:auto;tab-size:2}
 .modal textarea{font:12px/1.4 ui-monospace,monospace}
 .toast.act{pointer-events:auto}.toast button{font:inherit;font-weight:700;background:none;border:0;color:#f0c46a;margin-left:8px;padding:4px 6px}
 .star{color:var(--amber)}

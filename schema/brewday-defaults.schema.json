@@ -234,6 +234,17 @@
           ]
         }
       }
+    },
+    "advanced": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Settings › Advanced",
+      "properties": {
+        "json_editor": {
+          "type": "boolean",
+          "description": "Show Edit JSON on brews"
+        }
+      }
     }
   },
   "additionalProperties": true

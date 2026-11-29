@@ -1,4 +1,4 @@
-import { titleOf } from "./brew.js";
+import { titleHTML } from "./brew.js";
 import { showRename } from "./editing.js";
 import { showSync } from "./data/store.js";
 import { S } from "./state.js";
@@ -16,7 +16,7 @@ export function go(t) {
 document.querySelectorAll("nav.tabs button").forEach(b => b.onclick = () => go(b.dataset.tab));
 export function render() {
   const onBrew = S.tab === "brew" && !!S.cur;
-  $("#title").textContent = onBrew ? titleOf(S.cur) : "BrewLog";
+  $("#title").innerHTML = onBrew ? titleHTML(S.cur) : "BrewLog";
   showRename(onBrew);
   ({ brews: viewBrews, brew: viewBrew, tools: viewTools, insights: viewInsights, settings: viewSettings })[S.tab]();
   showSync();

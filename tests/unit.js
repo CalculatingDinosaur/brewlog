@@ -30,6 +30,7 @@ import { countDensity, starterMlFor, fmtCells } from "../src/core/yeastcount.js"
 import { blankSplit, splitRecipe, splitsGal, removeSplit } from "../src/core/splits.js";
 import { setUnitsSource, qty, qtyFixed, deltaQty, toShown, fromShown, unitField, hopAmount, ratioUnit } from "../src/core/units.js";
 import { binEntry, binPath, planBinPull, binOrder } from "../src/core/bin.js";
+import { checkBrewEdit, diffPaths, changeLine } from "../src/core/jsonedit.js";
 import { spargeMethodOf, methodFromMashName, stepsFor, fullVolumeStrike, AUTOMATED_STEPS } from "../src/core/process.js";
 import { resultsFor } from "../src/core/results.js";
 import { srmColor } from "../src/core/recipe.js";
@@ -580,6 +581,20 @@ test("Bin: syncing reads new bin files, leaves ones waiting to be sent, and drop
     { ids: ["b", "d", "e"], revs: { "trash/b.json": "2", "trash/d.json": "1" }, busy: ["c"] });
   eq([p.download.map(f => f.path), p.gone], [["trash/a.json"], ["d"]]);
   eq(binOrder([{ deleted_at: "2026-01-01" }, { deleted_at: "2026-03-01" }]).map(x => x.deleted_at), ["2026-03-01", "2026-01-01"]);
+});
+test("Edit JSON: a valid edit lists exactly what changed", () => {
+  const ed = structuredClone(V2); ed.notes = [...(ed.notes || []), "fixed by hand"]; ed.knockout = { ...(ed.knockout || {}), og: 1.061 };
+  const r = checkBrewEdit(JSON.stringify(ed), V2, []);
+  eq([r.problems, r.value?.knockout?.og, r.changes.map(c => c.path).sort()], [[], 1.061, ["knockout.og", `notes.${(V2.notes || []).length}`].sort()]);
+  eq(changeLine({ path: "knockout.og", from: 1.054, to: 1.056 }), "knockout.og: 1.054 → 1.056");
+});
+test("Edit JSON: bad JSON, a changed id or a schema problem is refused; a used batch number warns", () => {
+  eq(checkBrewEdit("{ nope", V2).problems[0].startsWith("Not valid JSON"), true);
+  eq(checkBrewEdit(JSON.stringify({ ...V2, id: "something-else" }), V2).problems[0].startsWith("id can't change"), true);
+  eq(checkBrewEdit(JSON.stringify({ ...V2, batch: "seven" }), V2).problems.length > 0, true);
+  const w = checkBrewEdit(JSON.stringify({ ...V2, batch: 12 }), { ...V2, batch: 11 }, [{ id: "other", batch: 12, name: "Other Ale", date: "2020-01-01" }]);
+  eq([w.problems, w.warnings], [[], ["Batch #12 is already used by Other Ale (2020-01-01)"]]);
+  eq(diffPaths({ a: 1, updated_at: "x" }, { a: 1, updated_at: "y" }), []);
 });
 const fails = results.filter(r => !r.ok);
 document.getElementById("sum").textContent = `${results.length - fails.length} of ${results.length} passed`;

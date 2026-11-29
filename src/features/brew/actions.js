@@ -30,7 +30,7 @@ export function summaryHTML(b) {
   const w = b.water || {}, s = w.mash?.salts_g || {}, c = derive(b), shares = grainShares(b.recipe?.fermentables);
   return `<!DOCTYPE html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(b.name)} ${esc(b.date)}</title>
 <style>body{font:15px/1.45 system-ui,sans-serif;max-width:720px;margin:24px auto;padding:0 16px;color:#1d1f1c}h1{margin:0}h2{font-size:1rem;margin:22px 0 6px;border-bottom:1px solid #ccc}table{border-collapse:collapse;width:100%}th{text-align:left;font-weight:600;color:#555;width:42%;padding:3px 6px 3px 0}td{padding:3px 0}.m{color:#666}</style>
-<h1>${b.favorite ? "★ " : ""}${esc(b.name)}${b.version ? " v" + esc(b.version) : ""}</h1><p class="m">${b.batch ? "Batch #" + esc(b.batch) + " · " : ""}${esc(b.date)} · ${esc(Config.get("equipment").systems.find(x => x.id === b.system)?.name || b.system || "")} · ${esc(b.recipe?.style?.name || "")}</p>
+<h1>${b.favorite ? "★ " : ""}${esc(b.name)}${b.version ? ` <span style="font-weight:400;color:#777">(v${esc(b.version)})</span>` : ""}</h1><p class="m">${b.batch ? "Batch #" + esc(b.batch) + " · " : ""}${esc(b.date)} · ${esc(Config.get("equipment").systems.find(x => x.id === b.system)?.name || b.system || "")} · ${esc(b.recipe?.style?.name || "")}</p>
 <h2>Numbers</h2><table>${row("OG", fsg(b.knockout?.og) + (b.knockout?.expected?.og ? ` (target ${fsg(b.knockout.expected.og)})` : ""))}${row("FG", fsg(b.fermentation?.fg))}${row("ABV", c.abv ? c.abv + "%" : null)}
 ${row("Mash efficiency", mashEffOf(b) != null ? esc(mashEffOf(b)) + "%" : null)}${row("Brewhouse efficiency", houseEffOf(b) != null ? esc(houseEffOf(b)) + "%" : null)}
 ${row("Mash pH", b.mash?.ph ? esc(b.mash.ph) : null)}${row("Rest", b.mash?.rest_middle_f ? `${esc(T(b.mash.rest_middle_f))} middle${b.mash.rest_corners_f ? ", " + esc(T(b.mash.rest_corners_f)) + " corners" : ""} (target ${esc(T(b.mash.rest_target_f))})` : null)}
@@ -50,7 +50,7 @@ export function printSheetHTML(b, prev) {
   const w = planData(b), lt = lastTime(prev, Config.get("ph-model")), r = b.recipe || {}, m = b.mash || {}, shares = grainShares(r.fermentables);
   const blank = (l, have) => `<tr><th>${esc(l)}</th><td>${have != null && have !== "" ? esc(have) : ""}</td><td class="bl"></td></tr>`;
   const events = processFor(b).steps;
-  return `<h1>${esc(b.name)}${b.version ? " v" + esc(b.version) : ""}</h1>
+  return `<h1>${esc(b.name)}${b.version ? ` <span style="font-weight:400;color:#777">(v${esc(b.version)})</span>` : ""}</h1>
   <p>${esc(b.date || "")}${r.style?.name ? " · " + esc(r.style.name) : ""}${r.est ? ` · OG ${fsg(r.est.og)} · FG ${fsg(r.est.fg)} · ${Math.round(r.est.ibu || 0)} IBU` : ""}</p>
   <div class="cols"><section><h2>Weigh & measure</h2>${weighMeasureHTML(b)}</section>
   ${r.fermentables?.length ? `<section><h2>Grain bill</h2><table>${r.fermentables.map((f, i) => `<tr><td>${esc(f.name)}</td><td class="num">${esc(qtyFixed("grain", f.lb))}</td><td class="num">${pctText(shares[i])}</td></tr>`).join("")}</table></section>` : ""}</div>
