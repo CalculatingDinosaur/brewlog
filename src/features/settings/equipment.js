@@ -1,7 +1,7 @@
 /* Settings › Equipment: profiles used for expected volumes and strike temperatures, the numbers learned from your brews on each,
    equipment changes (a new profile that keeps learning what didn't change), and brews pointing at a profile that doesn't exist */
 import { LEARNABLE, MIN_BREWS, missingProfiles } from "../../core/learned.js";
-import { SPARGE_METHODS, isAutomated, spargeMethodOf } from "../../core/process.js";
+import { SPARGE_METHODS, effTargetIs, isAutomated, spargeMethodOf } from "../../core/process.js";
 import { expectedVolumes } from "../../core/volumes.js";
 import { learnedForProfile } from "../../brew.js";
 import { Config } from "../../data/config.js";
@@ -92,6 +92,7 @@ extend("settings.section", { id: "equipment", order: 40,
           ${cfgInput("equipment", `systems.${i}.grain_absorption_gal_per_lb`, "Grain absorption", { unit: "gal/lb", hint: "no-sparge strike water; 0.12 is typical" })}
         </div>
         <div class="btns mt"><label class="note">Sparge <select data-eqsparge="${i}">${Object.entries(SPARGE_METHODS).map(([k, n]) => `<option value="${k}" ${k === spargeMethodOf({}, s) ? "selected" : ""}>${esc(n)}</option>`).join("")}</select></label>
+          <label class="note">Recipe efficiency is my <select data-eqeff="${i}" data-test="eq-effis">${[["brewhouse", "brewhouse efficiency"], ["mash", "mash efficiency"]].map(([k, n]) => `<option value="${k}" ${k === effTargetIs(s) ? "selected" : ""}>${n}</option>`).join("")}</select></label>
           <label class="chk"><input type="checkbox" data-eqauto="${i}" ${isAutomated(s) ? "checked" : ""}> Automated system (the machine runs the mash and boil)</label></div>
         ${ev ? `<p class="calc">→ ${esc(qty("volume", ev.post, 2))} post-boil, ${esc(qty("volume", ev.fermenter, 2))} into the fermenter</p>` : ""}
         ${learnedHTML(s, i, systems)}
@@ -101,6 +102,7 @@ extend("settings.section", { id: "equipment", order: 40,
   bind(m, redraw) {
     const eq = Config.get("equipment"), sys = eq.systems, again = () => redraw("Equipment"), at = v => v.split("|");
     m.querySelectorAll("[data-eqdef]").forEach(el => el.onclick = () => { eq.default = el.dataset.eqdef; Config.save("equipment"); again(); });
+    m.querySelectorAll("[data-eqeff]").forEach(el => el.onchange = () => { sys[+el.dataset.eqeff].recipe_efficiency = el.value; Config.save("equipment"); toast("Saved"); });
     m.querySelectorAll("[data-eqsparge]").forEach(el => el.onchange = () => { sys[+el.dataset.eqsparge].sparge = el.value; Config.save("equipment"); toast("Saved"); });
     m.querySelectorAll("[data-eqauto]").forEach(el => el.onchange = () => { const s = sys[+el.dataset.eqauto]; if (el.checked) s.type = "automated"; else delete s.type;
       Config.save("equipment"); toast(el.checked ? `${s.name}'s brews get the simpler brew page` : "Saved"); again(); });

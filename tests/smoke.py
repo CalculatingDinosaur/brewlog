@@ -705,6 +705,11 @@ def run_compare(pg):
     pg.click("#cmpbtn"); pg.wait_for_timeout(200); pg.click("#cmplist [data-cmp='']"); pg.wait_for_timeout(300)
     tab(pg, "insights"); pg.wait_for_timeout(800)
     check("insights: a Connections section", pg.locator("[data-test='ins-connections']").count() == 1)
+    # what the recipe's efficiency target means is set per equipment profile
+    tab(pg, "settings"); open_all(pg); pg.select_option("[data-test='eq-effis']", "mash"); pg.wait_for_timeout(200)
+    open_brew(pg, "Sample Pale v1.0"); r = pg.inner_text("[data-test='results']") if pg.locator("[data-test='results']").count() else ""
+    check("efficiency: set to mash, the target sits under Mash eff.", "Mash eff." in r and r.split("Mash eff.")[1].split("Brewhouse")[0].count("target") == 1, r)
+    tab(pg, "settings"); open_all(pg); pg.select_option("[data-test='eq-effis']", "brewhouse"); pg.wait_for_timeout(200)
 
 def run_taps(pg):
     """Settings › Taps names; On tap card puts a beer on a tap and kicks it; the Brews list filters what's on; brew links open a brew"""

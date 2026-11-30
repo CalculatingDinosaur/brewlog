@@ -31,3 +31,7 @@ export function stepsFor(profile, defaults = [], method = "fly") {
 export function fullVolumeStrike(preboilGal, grainLb, absorption = DEFAULT_ABSORPTION) {
   return Number.isFinite(preboilGal) && Number.isFinite(grainLb) && preboilGal > 0 && grainLb > 0 ? Math.round((preboilGal + grainLb * absorption) * 100) / 100 : null;
 }
+
+/* What a recipe's efficiency target means on this equipment: "brewhouse" (the BeerXML convention, the default) or "mash"
+   (some brewers set BeerSmith's or ProMash's efficiency to their mash efficiency). The results compare the target with that one. */
+export const effTargetIs = profile => profile?.recipe_efficiency === "mash" ? "mash" : "brewhouse";

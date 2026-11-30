@@ -5,6 +5,8 @@ import { Store } from "../../data/store.js";
 import { $, esc, fmt, fsg } from "../../util.js";
 import { importBeerXML, pickFile } from "../../views/brews.js";
 import { shownNum, toShown, unitOf } from "../../core/units.js";
+import { effTargetIs } from "../../core/process.js";
+import { processFor } from "../../brew.js";
 import { extend } from "../registry.js";
 import { icon } from "../../icons.js";
 
@@ -32,7 +34,7 @@ extend("brew.card", { id: "recipe", order: 30, stage: "plan", chip: "Recipe",
     ${rec.yeasts?.length ? `<p data-test="recipe-yeast" class="mt"><b>Yeast</b> ${rec.yeasts.map(y => esc(yeastLine(y))).join("; ")}</p>` : ""}
     ${pitchedNote(b)}
     ${rec.approximate ? `<p class="note warn" data-test="approximate">Grain bill may not match what was brewed${rec.note ? ` — ${esc(rec.note)}` : ""}. pH calibration leaves this brew out unless you include it in Settings.</p>` : ""}
-    ${rec.est ? `<p class="note">Recipe estimate: OG ${fsg(rec.est.og)} · FG ${fsg(rec.est.fg)} · ${fmt(rec.est.ibu, 0)} IBU · ${fmt(rec.est.srm, 0)} SRM · ${fmt(rec.est.abv_pct, 1)}% ABV · target efficiency ${fmt(rec.efficiency_target_pct, 0)}%</p>` : ""}
+    ${rec.est ? `<p class="note">Recipe estimate: OG ${fsg(rec.est.og)} · FG ${fsg(rec.est.fg)} · ${fmt(rec.est.ibu, 0)} IBU · ${fmt(rec.est.srm, 0)} SRM · ${fmt(rec.est.abv_pct, 1)}% ABV · target ${effTargetIs(processFor(b).profile)} efficiency ${fmt(rec.efficiency_target_pct, 0)}%</p>` : ""}
     <button class="btn sm" id="reimport">${rec.fermentables?.length ? "Re-import BeerXML" : "Import BeerXML"}</button>
   </details>`;
   },

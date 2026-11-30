@@ -178,6 +178,13 @@
                 }
               }
             }
+          },
+          "recipe_efficiency": {
+            "enum": [
+              "brewhouse",
+              "mash"
+            ],
+            "description": "What a recipe's efficiency target means on this equipment (default brewhouse, the BeerXML convention)"
           }
         },
         "required": [

@@ -5,7 +5,7 @@ import { mashEffOf } from "../core/derive.js";
 import { Store } from "../data/store.js";
 import { bindInputs, commit, field, redo, setCurrent, showRename, undo, updUndo } from "../editing.js";
 import { extensions, failedCard, safely } from "../features/registry.js";
-import { MANUAL_ONLY_CARDS } from "../core/process.js";
+import { MANUAL_ONLY_CARDS, effTargetIs } from "../core/process.js";
 import { resultsFor } from "../core/results.js";
 import { defaultOpen, orderCards, STEP_CARD } from "../core/stage.js";
 import { nextStepIndex } from "../core/timeline.js";
@@ -52,7 +52,7 @@ export async function viewBrew() {
   const b = S.cur; recompute(b);
   $("#title").innerHTML = titleHTML(b); showRename(true);
   ctx = { b, prev: S.prev, cal: await calibration(), phOn: Config.get("ph-model").enabled, open: b.status !== "brewed" };
-  const proc = processFor(b), current = currentCard(b), results = resultsFor(b, { targetPH: Config.get("ph-model").target_ph });
+  const proc = processFor(b), current = currentCard(b), results = resultsFor(b, { targetPH: Config.get("ph-model").target_ph, effIs: effTargetIs(proc.profile) });
   const cards = orderCards(extensions("brew.card").filter(c => !(proc.automated && MANUAL_ONLY_CARDS.has(c.id)) && shown(c, b)), b.status, current, Config.get("brewday").card_order || "stage");
   const s = b.status, systems = Config.get("equipment").systems;
   $("#main").innerHTML = `
@@ -109,7 +109,7 @@ function resultsHTML(results) {
 }
 export function renderCalcs() {
   const b = S.cur; if (!b || !ctx) return; const c = recompute(b); ctx.b = b;
-  const strip = $("#results"); if (strip) strip.innerHTML = resultsHTML(resultsFor(b, { targetPH: Config.get("ph-model").target_ph }));
+  const strip = $("#results"); if (strip) strip.innerHTML = resultsHTML(resultsFor(b, { targetPH: Config.get("ph-model").target_ph, effIs: effTargetIs(processFor(b).profile) }));
   const set = (k, h) => document.querySelectorAll(`[data-calc="${k}"]`).forEach(el => el.innerHTML = h);
   const me = b.efficiency?.mash_pct ?? c.mash_eff;
   set("kmash", me != null ? esc(me) + "%" : "–");

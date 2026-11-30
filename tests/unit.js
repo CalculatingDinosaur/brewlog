@@ -31,7 +31,7 @@ import { blankSplit, splitRecipe, splitsGal, removeSplit } from "../src/core/spl
 import { setUnitsSource, qty, qtyFixed, deltaQty, toShown, fromShown, unitField, hopAmount, ratioUnit } from "../src/core/units.js";
 import { binEntry, binPath, planBinPull, binOrder } from "../src/core/bin.js";
 import { checkBrewEdit, diffPaths, changeLine } from "../src/core/jsonedit.js";
-import { billShares, grainSimilarity, recipeChanges, lineageOf, relativesOf, twinsUnderOtherNames, yeastFamily } from "../src/core/connections.js";
+import { billShares, grainSimilarity, recipeChanges, lineageOf, relativesOf, twinsUnderOtherNames, yeastFamily, maltType, hopKey, brewSimilarity } from "../src/core/connections.js";
 import { tapsFile, servingNow, onTap, sinceText, daysBetween } from "../src/core/taps.js";
 import { snapshotsToRemove } from "../src/data/snapshots.js";
 import { spargeMethodOf, methodFromMashName, stepsFor, fullVolumeStrike, AUTOMATED_STEPS } from "../src/core/process.js";
@@ -600,8 +600,8 @@ test("Edit JSON: bad JSON, a changed id or a schema problem is refused; a used b
   eq(diffPaths({ a: 1, updated_at: "x" }, { a: 1, updated_at: "y" }), []);
 });
 test("Connections: grain bills compare by share, lots folded away; doubtful bills are left out", () => {
-  const A = { recipe: { fermentables: [{ name: "Pale Malt (Lot 482)", lb: 8 }, { name: "Crystal 60L", lb: 2 }] } };
-  const B = { recipe: { fermentables: [{ name: "Pale Malt (Lot 61028)", lb: 4 }, { name: "Crystal 60L", lb: 1 }] } };
+  const A = { recipe: { fermentables: [{ name: "Pale Malt (Lot 123)", lb: 8 }, { name: "Crystal 60L", lb: 2 }] } };
+  const B = { recipe: { fermentables: [{ name: "Pale Malt (Lot 789)", lb: 4 }, { name: "Crystal 60L", lb: 1 }] } };
   const C = { recipe: { fermentables: [{ name: "Pilsner", lb: 9 }, { name: "Crystal 60L", lb: 1 }] } };
   eq([grainSimilarity(billShares(A), billShares(B)), grainSimilarity(billShares(A), billShares(C)), billShares({ recipe: { ...A.recipe, approximate: true } })], [1, 0.1, null]);
 });
@@ -609,7 +609,7 @@ test("Connections: what changed between versions, and the family in date order",
   const v1 = { id: "a", name: "Brown Ale", version: "1", date: "2020-01-01", recipe: { fermentables: [{ name: "Pale", lb: 8 }, { name: "Crystal", lb: 1 }], hops: [{ name: "Fuggle (2019) - Pellet", g: 30 }] }, yeast: { name: "Wyeast 1968" } };
   const v2 = { id: "b", name: "Brown Ale", version: "2", date: "2021-01-01", recipe: { fermentables: [{ name: "Pale", lb: 8.5 }, { name: "Chocolate", lb: 0.3 }], hops: [{ name: "Fuggle (2020) - Pellet", g: 30 }] }, yeast: { name: "US-05" }, knockout: { og: 1.050 }, fermentation: { fg: 1.012 }, tasting: [{ date: "2021-02-01", overall: 4 }] };
   const ch = recipeChanges(v1, v2).map(c => `${c.kind}:${c.change}:${c.name || c.to}`);
-  eq(ch.sort(), ["grain:added:Chocolate", "grain:amount:Pale", "grain:dropped:Crystal", "yeast:swap:US-05"]);
+  eq(ch.sort(), ["grain:added:Chocolate", "grain:amount:Pale malt", "grain:dropped:Crystal", "yeast:swap:US-05"]);
   const line = lineageOf(v2, [v2, { id: "c", name: "Stout", date: "2020-06-01" }, v1]);
   eq([line.map(x => x.brew.id), line[1].outcome], [["a", "b"], { og: 1.05, fg: 1.012, abv: 5, eff: null, taste: 4 }]);
 });
@@ -632,6 +632,28 @@ test("Taps: taps.json lists every named tap in order, empty ones too, then anyth
 test("Snapshots: keep the newest N monthly files, leave anything else alone", () => {
   eq(snapshotsToRemove(["backups/brewlog-2026-01.json", "backups/brewlog-2026-03.json", "backups/brewlog-2026-02.json", "backups/notes.txt"], 2), ["backups/brewlog-2026-01.json"]);
   eq([snapshotsToRemove(["backups/brewlog-2026-01.json"], 12), daysBetween("2026-01-01", "2026-01-15")], [[], 14]);
+});
+test("Similarity: malts compare by kind (crystal by colour, pale base malts together; pilsner and chocolates apart)", () => {
+  const k = n => maltType(n).key;
+  eq([k("Crystal 40L"), k("Crystal 40, 2-Row, (Great Western)"), k("Crystal 60L"), k("Pale Malt (NW - Lot 123)"), k("Finest Maris Otter® Ale Malt (Crisp)"), k("Brewer's Malt, 2-Row, Premium (Great Western)"), k("American Pale")],
+     ["crystal 40", "crystal 40", "crystal 60", "pale", "pale", "pale", "pale"]);
+  eq([k("Pilsener"), k("Chocolate Malt (Pale)"), k("Chocolate Malt"), k("Munich Malt (Lot 456)"), k("Munich Dark 30L"), k("Special B (Especial)"), k("Rolled Oats")],
+     ["pilsner", "pale chocolate", "chocolate", "munich", "dark munich", "special b", "oats"]);
+  eq([hopKey("Cascade (2015) - Pellet"), hopKey("Amarillo AB1234 2024"), hopKey("Goldings UK 11-22-333 2023"), hopKey("Goldings - E.K."), hopKey("Krush HBC 586 XY01234 2024")], ["Cascade", "Amarillo", "East Kent Goldings", "East Kent Goldings", "Krush HBC 586"]);
+});
+test("Similarity: one score from grain bill, hop varieties and bitterness; 10 vs 70 IBU pulls it well down", () => {
+  const bill = [{ name: "Pale Malt", lb: 9 }, { name: "Crystal 40L", lb: 1 }], bill2 = [{ name: "2-Row (Rahr)", lb: 9 }, { name: "Crystal 40, 2-Row", lb: 1 }];
+  const a = { recipe: { fermentables: bill, hops: [{ name: "Cascade (2015)", g: 50 }], est: { ibu: 35 } } };
+  const b = { recipe: { fermentables: bill2, hops: [{ name: "Cascade - Pellet", g: 80 }], est: { ibu: 35 } } };
+  const c = { recipe: { fermentables: bill, hops: [{ name: "Warrior", g: 30 }], est: { ibu: 70 } } }, d = { recipe: { fermentables: bill } };
+  eq([brewSimilarity(a, b).sim, brewSimilarity(a, c).sim, brewSimilarity(a, d).sim, brewSimilarity(a, c).ibu], [1, 0.7, 1, [35, 70]]);
+  const lo = { recipe: { fermentables: bill, hops: [{ name: "Cascade", g: 10 }], est: { ibu: 10 } } }, hi = { recipe: { fermentables: bill, hops: [{ name: "Cascade", g: 90 }], est: { ibu: 70 } } };
+  eq(brewSimilarity(lo, hi).sim < 0.85, true);
+});
+test("Results: the efficiency target goes on mash or brewhouse, as the equipment says", () => {
+  const b = { recipe: { efficiency_target_pct: 84 }, efficiency: { mash_pct: 82, brewhouse_pct: 74 } };
+  const r1 = resultsFor(b), r2 = resultsFor(b, { effIs: "mash" }), get = (r, k) => r.find(x => x.key === k);
+  eq([get(r1, "house").sub, get(r1, "mash").sub, get(r2, "mash").sub, get(r2, "mash").state, get(r2, "house").sub], ["target 84%", undefined, "target 84%", "ok", undefined]);
 });
 const fails = results.filter(r => !r.ok);
 document.getElementById("sum").textContent = `${results.length - fails.length} of ${results.length} passed`;
