@@ -1,5 +1,5 @@
 /* Insights › Brewing history */
-import { historyStats } from "../../core/history.js";
+import { historyStats, ingredientTotals } from "../../core/history.js";
 import { Config } from "../../data/config.js";
 import { Store } from "../../data/store.js";
 import { esc } from "../../util.js";
@@ -8,6 +8,8 @@ import { insKpi, insTable, insEmpty } from "./ui.js";
 import { qty, toShown, unitOf } from "../../core/units.js";
 import { extend } from "../registry.js";
 
+/* a big hop total: lb (or kg) rather than thousands of oz (or g) */
+const hopsTotal = g => unitOf("hops") === "oz" ? `${(g / 453.59237).toFixed(1)} lb` : `${(g / 1000).toFixed(1)} kg`;
 /* ---------- 9: brewing history (every brew you've marked brewed) ---------- */
 function historyHTML(flt) {
   const now = new Date(), nowY = now.getFullYear();
@@ -15,11 +17,14 @@ function historyHTML(flt) {
   if (!brews.length) return insEmpty("brewed brews");
   const { bs, all, years, ys, months, gal, favs, maxGal, top, big, thisMonth, mile } = historyStats(brews, now.getMonth() + 1, Config.get("brewday").name_aliases);
   const planned = Store.index.brews.filter(e => e.status === "planned");
+  const tot = ingredientTotals(brews.map(e => Store.cached(e.id)).filter(Boolean));
   const mn = ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"], mmax = Math.max(...months);
   const openId = id => id && Store.index.brews.some(e => e.id === id) ? `data-open="${esc(id)}"` : "";
   return `<p class="note">Every brew marked brewed${flt.from || flt.to ? " (year filter applied)" : ""} · ${esc(ys[0])}–${esc(ys.at(-1))}${all.length > bs.length ? ` · ${all.length - bs.length} without a batch number count toward gallons only` : ""}</p>
     <div class="kpis">${insKpi("Batches", bs.length, `over ${ys.at(-1) - ys[0] + 1} years`)}${(unitOf("volume") === "L" ? insKpi("Litres", Math.round(toShown("volume", gal)).toLocaleString(), `≈ ${Math.round(toShown("volume", gal) / 0.33).toLocaleString()} bottles of 330 ml`)
-      : insKpi("Gallons", Math.round(gal).toLocaleString(), `≈ ${Math.round(gal * 128 / 12).toLocaleString()} pints… of 12 oz`))}${insKpi("★ Favorites", favs, `${Math.round(100 * favs / bs.length)}% of batches`)}</div>
+      : insKpi("Gallons", Math.round(gal).toLocaleString(), `≈ ${Math.round(gal * 8).toLocaleString()} pints (16 oz)`))}${insKpi("★ Favorites", favs, `${Math.round(100 * favs / bs.length)}% of batches`)}
+      ${insKpi("Grain", `${Math.round(toShown("grain", tot.grainLb)).toLocaleString()} ${esc(unitOf("grain"))}`, `from ${tot.grainBrews} brews with grain bills`)}
+      ${insKpi("Hops", hopsTotal(tot.hopG), `from ${tot.hopBrews} brews with hop lists`)}</div>
     <h3 class="h3">By year <span class="note">bar = gallons, amber = favorites' share</span></h3>
     <div class="yrs" data-test="hist-years"><div class="yr hd"><span class="y">Year</span><span></span><span class="c">Batches</span><span class="c">Gallons</span><span class="c">★</span></div>
       ${ys.map(y => { const Y = years[y]; return `<div class="yr"><span class="y">${y}</span><span class="bar"><i style="width:${(100 * Y.gal / maxGal).toFixed(1)}%"></i><i class="fv" style="width:${(100 * Y.gal / maxGal * Y.fav / Y.n).toFixed(1)}%"></i></span><span class="c">${Y.n}</span><span class="c">${Math.round(Y.gal)}</span><span class="c">${Y.fav || ""}</span></div>`; }).join("")}</div>

@@ -252,3 +252,5 @@ body.has-nextbar .toast{bottom:150px}
 .fam-act{display:flex;gap:6px;flex:none}
 
 .list .item .ontap{display:block;color:var(--accent);font-weight:600}
+
+.nw{white-space:nowrap}

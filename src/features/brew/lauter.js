@@ -6,7 +6,8 @@ import { $, esc, fmt } from "../../util.js";
 import { setCalc, viewBrew } from "../../views/brew.js";
 import { extend } from "../registry.js";
 import { depthText } from "./mash.js";
-import { processFor } from "../../brew.js";
+import { plannedVolumes, processFor } from "../../brew.js";
+import { unitField } from "../../core/units.js";
 import { SPARGE_METHODS, spargeMethodOf } from "../../core/process.js";
 import { icon } from "../../icons.js";
 
@@ -20,7 +21,7 @@ extend("brew.card", { id: "lauter", order: 60, stage: "day", chip: "Lauter",
       ${field("lauter.sparge_temp_f", "Sparge temp", { unit: "°F" })}
       ${field("lauter.first_runnings_sg", "First runnings", { sg: true })}
       ${field("lauter.last_runnings_sg", sparge === "batch" ? "Last batch runnings" : "Runnings stopped at", { sg: true })}` : ""}
-      ${field("lauter.preboil_expected.gal", "Expected pre-boil", { unit: "gal", calc: "preexpin" })}
+      ${field("lauter.preboil_expected.gal", "Expected pre-boil", { unit: "gal", calc: "preexpin", ph: unitField("gal").show(plannedVolumes(S.cur).pre) ?? "" })}
       ${field("lauter.preboil_actual.gal", "Actual into kettle", { unit: "gal", calc: "inches" })}
       ${field("lauter.preboil_actual.sg", "Pre-boil gravity", { sg: true, calc: "mash" })}
       ${field("lauter.topup_gal", "Water added", { unit: "gal" })}
@@ -37,7 +38,7 @@ extend("brew.opened", { id: "sparge-method", run() {
 extend("brew.refresh", { id: "lauter", run() {
   const b = S.cur, c = S.calc, pm = S.prev ? mashEffOf(S.prev) : null;
   setCalc("spargein", depthText(b.lauter?.sparge_gal_heated, "sparge"));
-  setCalc("preexpin", depthText(b.lauter?.preboil_expected?.gal, "kettle"));
+  setCalc("preexpin", depthText(b.lauter?.preboil_expected?.gal ?? plannedVolumes(b).pre, "kettle"));
   setCalc("inches", depthText(b.lauter?.preboil_actual?.gal, "kettle"));
   setCalc("mash", c.mash_eff ? `mash efficiency ${c.mash_eff}%${pm != null ? ` (prev ${fmt(pm, 1)}%)` : ""}` : "");
 } });

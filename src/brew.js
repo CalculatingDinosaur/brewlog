@@ -10,7 +10,7 @@ import { effectiveEquipment, learnedFor, thermalMassTableFor } from "./core/lear
 import { derive } from "./core/derive.js";
 import { esc, verHTML } from "./util.js";
 import { S } from "./state.js";
-import { normName, r, slug, today } from "./util.js";
+import { getp, normName, r, slug, today } from "./util.js";
 
 export function newBrewFrom(x) {
   const d = Config.get("brewday");
@@ -108,10 +108,32 @@ export function learnedForProfile(id) {
   const value = learnedFor(id, Store.all(), Config.get("equipment").systems);
   learnedCache.set(id, { key, value }); return value;
 }
-/* equipment numbers for this brew's expected volumes: the recipe's BeerXML equipment or its profile, plus learned values you chose */
+/* is the equipment copied into a BeerXML recipe the same as this profile? (by id or name) */
+export const sameEquipment = (detail, profile) => !!detail && !!profile && [detail.id, detail.name && slug(detail.name)].includes(profile.id) || (!!detail?.name && !!profile?.name && slug(detail.name) === slug(profile.name));
+/* equipment numbers for this brew's expected volumes: the profile you selected (plus learned values you chose).
+   The recipe's own BeerXML copy counts only when it's that same equipment, or when the brew has no profile. */
 export function equipmentFor(b) {
-  const profile = profileOf(b) || Config.system(b?.system), base = b?.recipe?.equipment_detail || profile;
-  return { profile, ...effectiveEquipment(base, profile, learnedForProfile(profile?.id), !!b?.recipe?.equipment_detail) };
+  const profile = profileOf(b) || Config.system(b?.system), detail = b?.recipe?.equipment_detail;
+  const useRecipe = !!detail && (!profile || sameEquipment(detail, profile));
+  return { profile, ...effectiveEquipment(useRecipe ? detail : profile, profile, learnedForProfile(profile?.id), useRecipe) };
+}
+/* the planned volumes this brew's equipment gives: pre-boil and post-boil (gal) */
+export function plannedVolumes(b) {
+  const v = expectedVolumes(equipmentFor(b).eq, b?.recipe?.boil_min);
+  return { pre: v?.pre ?? null, post: v?.post ?? b?.recipe?.batch_size_gal ?? null };
+}
+export const PLANNED = [["lauter.preboil_expected.gal", "pre", "Expected pre-boil"], ["knockout.expected.gal", "post", "Expected post-boil"]];
+/* Moving a brew to other equipment: planned volumes that still match the old equipment follow the new one;
+   ones you typed are listed in `asks` for you to confirm. Actual readings are never touched. */
+export function equipmentSwitch(b, newSystem) {
+  const before = plannedVolumes(b), after = plannedVolumes({ ...b, system: newSystem }), auto = [], asks = [];
+  for (const [path, k, label] of PLANNED) {
+    const cur = getp(b, path), next = after[k];
+    if (next == null || (cur != null && Math.abs(cur - next) < 0.005)) continue;
+    if (cur == null || (before[k] != null && Math.abs(cur - before[k]) < 0.005)) auto.push({ path, label, from: cur, to: next });
+    else asks.push({ path, label, from: cur, to: next });
+  }
+  return { auto, asks };
 }
 /* how this brew is brewed: its equipment, sparge method, whether a machine runs it, its brew-day steps, and (no sparge) the full strike volume */
 export function processFor(b) {

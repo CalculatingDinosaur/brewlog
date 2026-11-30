@@ -15,7 +15,7 @@ function waterHTML(brews, ph) {
       ${cal.byPeriod?.length ? insTable([["Years"], ["n", "num"], ["Miss", "num"], ["±", "num"]], cal.byPeriod.map(p => `<tr><td>${p.from}–${p.to}</td><td class="num">${p.n}</td><td class="num">${sgn(p.offset, 2)}</td><td class="num">${f1(p.sd, 2)}</td></tr>`), "t-calib") : ""}` : ""}
     ${w.byYear.length ? `<h3 class="h3">Mash salts by year <span class="n">average grams per brew · n=${w.n}</span></h3>
       ${insTable([["Year"], ["n", "num"], ...Object.values(saltLbl).map(l => [l, "num"]), ["Lactic ml", "num"], ["SO₄:Cl", "num"], ["pH", "num"]],
-        w.byYear.map(y => `<tr><td>${y.year}</td><td class="num">${y.n}</td>${Object.keys(saltLbl).map(k => `<td class="num">${y.salts[k] ? f1(y.salts[k], 1) : "·"}</td>`).join("")}<td class="num">${y.lactic ? f1(y.lactic, 1) : "·"}</td><td class="num">${ratioTxt(y.ratio)}</td><td class="num">${f1(y.ph, 2)}</td></tr>`), "t-salts")}
+        w.byYear.map(y => `<tr><td class="nw">${y.year}</td><td class="num">${y.n}</td>${Object.keys(saltLbl).map(k => `<td class="num">${y.salts[k] ? f1(y.salts[k], 1) : "·"}</td>`).join("")}<td class="num">${y.lactic ? f1(y.lactic, 1) : "·"}</td><td class="num">${ratioTxt(y.ratio)}</td><td class="num">${f1(y.ph, 2)}</td></tr>`), "t-salts")}
       <p class="note">SO₄:Cl is the typical ratio in the mash that year. Very low-chloride water makes the ratio jump with small gypsum additions.</p>` : ""}`;
 }
 

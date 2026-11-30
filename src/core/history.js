@@ -1,4 +1,5 @@
 /* Brewing-history statistics. Pure: takes the brewed brews (index entries), returns numbers for Insights. */
+import { maltClass } from "./water.js";
 import { applyAliases } from "../util.js";
 
 /* Group recipe names across versions and annotations: "Ruby Red v2 (anniversary batch)" → "Ruby Red".
@@ -31,4 +32,18 @@ export function historyStats(brews, month = null, aliases = {}) {
   const last = Math.max(...numbered.map(b => b.batch), 0);
   const mile = numbered.filter(b => b.batch === 1 || b.batch % 50 === 0 || b.batch === last).sort((a, b) => a.batch - b.batch);
   return { bs: numbered, all: bs, years, ys, months, gal, favs, maxGal, top, big, thisMonth, mile };
+}
+
+/* Everything that went into the brews: grain (lb; sugars and extracts left out) and hops (g), from brews with a recipe.
+   Grain bills marked approximate are left out of the grain total. */
+export function ingredientTotals(brews) {
+  let grainLb = 0, grainBrews = 0, hopG = 0, hopBrews = 0;
+  for (const b of brews) {
+    const r = b?.recipe; if (!r) continue;
+    const g = (r.fermentables || []).filter(f => maltClass(f) && Number.isFinite(+f.lb)).reduce((a, f) => a + +f.lb, 0);
+    if (g > 0 && !r.approximate) { grainLb += g; grainBrews++; }
+    const h = (r.hops || []).filter(x => Number.isFinite(+x.g)).reduce((a, x) => a + +x.g, 0);
+    if (h > 0) { hopG += h; hopBrews++; }
+  }
+  return { grainLb, grainBrews, hopG, hopBrews };
 }
