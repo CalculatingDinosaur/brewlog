@@ -245,6 +245,22 @@
           "description": "Show Edit JSON on brews"
         }
       }
+    },
+    "taps": {
+      "type": "array",
+      "maxItems": 20,
+      "description": "Your taps, in order (names shown in taps.json)",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 40
+      }
+    },
+    "snapshots_keep": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 120,
+      "description": "Monthly backups kept in backups/ (0: none)"
     }
   },
   "additionalProperties": true

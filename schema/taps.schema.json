@@ -1,0 +1,153 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "brewlog/taps@1",
+  "title": "What's on tap (taps.json, written by BrewLog on every sync; read it, don't edit it)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "taps"
+  ],
+  "properties": {
+    "schema": {
+      "const": "brewlog/taps@1"
+    },
+    "updated": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "taps": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "tap",
+          "beer"
+        ],
+        "properties": {
+          "tap": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "beer": {
+            "anyOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "brew_id",
+                  "name",
+                  "on_tap"
+                ],
+                "properties": {
+                  "brew_id": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "version": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "batch": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
+                  "split": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "style": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "kind": {
+                    "enum": [
+                      "keg",
+                      "bottles"
+                    ]
+                  },
+                  "brewed": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "on_tap": {
+                    "type": "string"
+                  },
+                  "days_on": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
+                  "og": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "fg": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "abv": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "ibu": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "srm": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "color": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "hex colour for the SRM"
+                  },
+                  "note": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+}

@@ -57,12 +57,24 @@ export function setStatus(b, status) {
 
 /* ============================================================ previous brew of same recipe */
 export const prevCache = new Map();
+/* brews with the same name (aliases applied), newest first: the suggestions for comparing with */
+export function compareSuggestions(b) {
+  const al = Config.get("brewday").name_aliases, key = normName(b.name, al);
+  return Store.index.brews.filter(e => e.id !== b.id && normName(e.name, al) === key).sort((a, c) => (c.date || "").localeCompare(a.date || ""));
+}
+/* the automatic choice: the newest earlier brew of the same recipe that has brew-day notes */
+export function autoCompareId(b) {
+  return compareSuggestions(b).find(e => e.status === "brewed" && e.has_data && (e.date || "") < (b.date || "9999"))?.id ?? null;
+}
+/* what this brew is compared with: the brew you picked (compare_with), none ("none"), or the automatic choice */
+export function compareIdOf(b) {
+  if (b.compare_with === "none") return null;
+  if (b.compare_with && b.compare_with !== b.id && Store.cached(b.compare_with)) return b.compare_with;
+  return autoCompareId(b);
+}
 export async function previousOf(b) {
-  const al = Config.get("brewday").name_aliases;
-  const key = normName(b.name, al);
-  const cands = Store.index.brews.filter(e => e.id !== b.id && normName(e.name, al) === key && e.status === "brewed" && e.has_data && (e.date || "") < (b.date || "9999")).sort((a, c) => (c.date || "").localeCompare(a.date || ""));
-  if (!cands.length) return null;
-  const id = cands[0].id; if (prevCache.has(id)) return prevCache.get(id);
+  const id = compareIdOf(b); if (!id) return null;
+  if (prevCache.has(id)) return prevCache.get(id);
   const p = await Store.fetchBrew(id); prevCache.set(id, p); return p;
 }
 

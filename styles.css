@@ -21,6 +21,7 @@ header button{background:transparent;color:inherit;border:1px solid #ffffff40;bo
 .modal .askl input{display:block;width:100%;margin-top:4px;font-size:1rem}
 .ver{font-weight:400;color:var(--muted)}
 header .ver{color:#c3cbbf}
+.note .ver,.on .ver,.lasttime .ver,.btn .ver{color:inherit}
 header #rename{border:0;padding:4px;line-height:0;flex:none}
 header .ic{color:currentColor}
 #sync{margin-left:auto;font-size:.75rem;opacity:.85;white-space:nowrap}
@@ -49,9 +50,9 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-
 .prev b{color:var(--ink);font-weight:600}
 .calc{font-size:.8rem;color:var(--accent);font-weight:600}
 .wide{grid-column:1/-1}
-button.btn{font:inherit;font-weight:600;border-radius:var(--r);padding:10px 14px;border:1px solid var(--line);background:var(--chip);color:var(--ink)}
-button.pri{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
-button.sm{padding:6px 10px;font-size:.85rem}
+button.btn,a.btn{display:inline-block;text-decoration:none;font:inherit;font-weight:600;border-radius:var(--r);padding:10px 14px;border:1px solid var(--line);background:var(--chip);color:var(--ink)}
+button.pri,a.btn.pri{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+button.sm,a.btn.sm{padding:6px 10px;font-size:.85rem}
 .btns{display:flex;gap:8px;flex-wrap:wrap}
 .list .item{display:flex;align-items:center;gap:10px;padding:11px 2px;border-bottom:1px solid var(--line);cursor:pointer}
 .list .item:last-child{border-bottom:0}
@@ -231,3 +232,23 @@ body.has-nextbar .toast{bottom:150px}
 .kpis.results{grid-template-columns:repeat(3,1fr)}
 @media (min-width:700px){.kpis.results{grid-template-columns:repeat(6,1fr)}}
 .kpi.ok .p{color:var(--ok)}.kpi.off .p b{color:var(--warn)}
+
+/* Compared with: a picker with suggestions and a search */
+.compare{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.compare .cmpbtn{font-weight:600;text-align:left;max-width:100%;white-space:normal}
+.cmppanel{flex-basis:100%;border:1px solid var(--line);border-radius:var(--r);padding:8px;background:var(--bg)}
+.cmppanel input{width:100%;margin-bottom:6px}
+#cmplist{max-height:50vh;overflow:auto}
+.cmph{margin:8px 0 2px;text-transform:none}
+.cmprow{display:block;width:100%;text-align:left;font:inherit;color:var(--ink);background:none;border:0;border-bottom:1px solid var(--line);padding:9px 4px;cursor:pointer}
+.cmprow.on{background:var(--chip);font-weight:600}
+
+/* Family card and Insights › Connections */
+.fam-list{list-style:none;margin:4px 0 10px;padding:0}
+.fam-list li{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:8px 0;border-bottom:1px solid var(--line)}
+.fam-list li>div{flex:1 1 220px;min-width:0}
+.fam-list li>div.note{flex-basis:100%}
+.fam-list li.on{box-shadow:inset 3px 0 0 var(--accent);padding-left:10px}
+.fam-act{display:flex;gap:6px;flex:none}
+
+.list .item .ontap{display:block;color:var(--accent);font-weight:600}

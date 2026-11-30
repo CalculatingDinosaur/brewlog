@@ -1,6 +1,6 @@
 /* Checking a file against its schema before the app uses it. Pure.
    Supports the JSON Schema keywords BrewLog's schemas use: type, properties, patternProperties, required, additionalProperties, items, prefixItems,
-   enum, const, pattern, minimum, maximum, exclusiveMinimum, minLength, minItems, maxItems.
+   enum, const, pattern, minimum, maximum, exclusiveMinimum, minLength, maxLength, minItems, maxItems.
    Anything read from storage, a backup or an import is checked: a malformed or tampered file is set aside, never shown. */
 import { SCHEMAS } from "./schemas.js";
 
@@ -20,6 +20,7 @@ export function schemaProblems(schema, value, path = "", out = [], limit = 20) {
   if (schema.enum && !schema.enum.includes(value)) add(`should be one of ${schema.enum.map(x => JSON.stringify(x)).join(", ")}`);
   if (typeof value === "string") {
     if (schema.minLength != null && value.length < schema.minLength) add("is too short");
+    if (schema.maxLength != null && value.length > schema.maxLength) add("is too long");
     if (schema.pattern && !new RegExp(schema.pattern, "u").test(value)) add("has the wrong format");
   }
   if (typeof value === "number") {

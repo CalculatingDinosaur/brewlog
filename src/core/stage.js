@@ -11,7 +11,7 @@ export const STEP_CARD = {
 /* which groups come first, by status. While brewing the plan stays near the top (you weigh, add salts and follow the hop schedule all day). */
 const GROUPS = { planned: ["plan", "day", "after"], brewing: ["plan", "day", "after"], brewed: ["after", "plan", "day"] };
 /* the fixed order, for anyone who'd rather nothing moved: a brew day from start to finish */
-export const FIXED_ORDER = ["timeline", "weigh-measure", "recipe", "water", "mash", "lauter", "boil", "knockout", "splits", "yeast", "fermentation", "tasting", "notes"];
+export const FIXED_ORDER = ["timeline", "weigh-measure", "recipe", "water", "mash", "lauter", "boil", "knockout", "splits", "yeast", "fermentation", "serving", "tasting", "notes", "family"];
 
 /* cards: [{ id, stage, order }] → the same cards in the order to show them. While brewing, the timeline and then the card
    for the next step lead; the other brew-day cards keep their process order. */

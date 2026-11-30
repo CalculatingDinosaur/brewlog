@@ -1,4 +1,5 @@
 import { srmColor } from "../core/recipe.js";
+import { daysBetween, servingNow, sinceText } from "../core/taps.js";
 import { B } from "../core/brewmath.js";
 import { newBrewFrom, previousOf, titleOf } from "../brew.js";
 import { icon } from "../icons.js";
@@ -12,6 +13,9 @@ import { S } from "../state.js";
 import { ask, toast } from "../ui.js";
 import { $, esc, fmt, fsg, lsGet, lsSet, today, verHTML } from "../util.js";
 
+/* what's pouring from a brew in the list (its serving history lives in the brew file) */
+const pouring = e => servingNow(Store.cached(e.id));
+const tapLine = e => pouring(e).map(s => `${s.kind === "bottles" ? "bottled" : s.tap ? "on " + esc(s.tap) : "on tap"} · ${daysBetween(s.on, today()) ? sinceText(daysBetween(s.on, today())) : "today"}`).join(", ");
 /* "2026-06-01", or "Aug 2005" when only the month is known */
 export function showDate(e) {
   if (!e.date) return "undated";
@@ -25,7 +29,7 @@ const sysName = id => Config.get("equipment").systems.find(s => s.id === id)?.na
 export function viewBrews() {
   const q = lsGet("q", ""), flt = lsGet("filter", "all");
   const list = Store.index.brews.filter(e => (!q || (e.name + (e.version ? ` v${e.version} (v${e.version})` : "") + " " + (e.date || "") + " #" + (e.batch ?? "")).toLowerCase().includes(q.toLowerCase()))
-      && (flt === "all" || (flt === "fav" && e.favorite) || (flt === "planned" && e.status !== "brewed")))
+      && (flt === "all" || (flt === "fav" && e.favorite) || (flt === "planned" && e.status !== "brewed") || (flt === "tap" && pouring(e).length)))
     .sort((a, c) => (c.date || "").localeCompare(a.date || ""));
   const chip = (k, l) => `<button class="btn sm ${flt === k ? "pri" : ""}" data-flt="${k}">${l}</button>`;
   $("#main").innerHTML = `
@@ -34,12 +38,12 @@ export function viewBrews() {
       <button class="btn gh" id="newblank">${icon("pencil")}Blank</button>
     </div>
     <input class="search" id="q" placeholder="Search ${Store.index.brews.length} brews…" value="${esc(q)}">
-    <div class="btns" style="margin-bottom:10px">${chip("all", "All")}${chip("fav", "★ Favorites")}${chip("planned", "Planned")}</div>
+    <div class="btns" style="margin-bottom:10px">${chip("all", "All")}${chip("fav", "★ Favorites")}${chip("planned", "Planned")}${chip("tap", "On tap")}</div>
     <div class="card list">${list.slice(0, 400).map(e => `
       <div class="item" data-id="${esc(e.id)}">
         <span class="swatch" ${srmColor(e.srm) ? `style="background:${srmColor(e.srm)}" title="${esc(Math.round(e.srm))} SRM"` : 'data-none="1"'}></span>
         <div class="t"><b>${e.favorite ? '<span class="star">★</span> ' : ""}${esc(e.name)}${verHTML(e.version)}</b>
-          <span>${e.batch ? "#" + esc(e.batch) + " · " : ""}${esc(showDate(e))}${e.system ? " · " + esc(sysName(e.system)) : ""}${e.status && e.status !== "brewed" ? " · " + esc(e.status) : ""}${Store.pending.includes(e.id) ? " · ⟳" : ""}</span></div>
+          <span>${e.batch ? "#" + esc(e.batch) + " · " : ""}${esc(showDate(e))}${e.system ? " · " + esc(sysName(e.system)) : ""}${e.status && e.status !== "brewed" ? " · " + esc(e.status) : ""}${Store.pending.includes(e.id) ? " · ⟳" : ""}</span>${tapLine(e) ? `<span class="ontap" data-test="ontap">${tapLine(e)}</span>` : ""}</div>
         <div class="n">${e.og ? `${fsg(e.og)}${e.fg ? " → " + fsg(e.fg) : ""}` : ""}<br>${e.og && e.fg ? `<b>${fmt(B.abv(e.og, e.fg), 1)}%</b> ABV` : e.mash_eff ? fmt(e.mash_eff, 0) + "% mash" : ""}</div>
       </div>`).join("") || `<p class="note">No brews match.</p>`}</div>
     ${Store.bin.length ? `<p class="note" data-test="bin-note">${icon("trash")} ${Store.bin.length} deleted brew${Store.bin.length > 1 ? "s" : ""} in the recycling bin <button class="btn sm" id="tobin">Open the bin</button></p>` : ""}`;

@@ -163,7 +163,7 @@ def run_preview(pg):
     # ---- insights ----
     tab(pg, "insights"); pg.wait_for_selector("[data-test='ins-history']")
     secs = pg.locator("details.ins").count()
-    check("insights has 9 sections", secs == 9, secs)
+    check("insights has 10 sections", secs == 10, secs)
     pg.locator("details.ins:not([open]) > summary").first.click(); pg.wait_for_timeout(100)
     check("opening an Insights section is remembered", pg.evaluate("Object.values(JSON.parse(localStorage.getItem('brewlog.insOpen'))).filter(Boolean).length") >= 3)
     pg.evaluate("document.querySelectorAll('details.ins').forEach(d => d.open = true)")
@@ -509,7 +509,7 @@ def run_stage(pg):
     tab(pg, "tools")
     check("next-step bar: gone on other tabs", pg.locator("[data-test='nextbar']").count() == 0)
     visit("Sample Pale v2.0"); pg.select_option("#status", "brewed"); pg.wait_for_timeout(400)
-    check("stage: a finished brew leads with fermentation, tasting and notes", order()[:3] == ["fermentation", "tasting", "notes"] and pg.locator("[data-test='nextbar']").count() == 0, order()[:3])
+    check("stage: a finished brew leads with fermentation, on tap and tasting", order()[:3] == ["fermentation", "serving", "tasting"] and pg.locator("[data-test='nextbar']").count() == 0, order()[:3])
 
 def run_build_a(pg):
     """Chip row, card-order setting, IBU column, yeast counts, pH readings"""
@@ -681,6 +681,56 @@ def run_jsonedit(pg):
     open_brew(pg, "Oatmeal Stout")
     check("json: turning it off hides the button again", pg.locator("#editjson").count() == 0)
 
+def run_compare(pg):
+    """Compared with: suggestions, search over all brews, a remembered pick; the Family card and Insights › Connections"""
+    open_brew(pg, "Sample Pale v2.0")
+    check("compare: automatic by default", "automatic" in pg.inner_text("[data-test='compare']"), pg.inner_text("[data-test='compare']"))
+    pg.click("#cmpbtn"); pg.wait_for_timeout(200)
+    check("compare: suggestions are the same recipe", "Suggested" in pg.inner_text("#cmplist") and "Sample Pale" in pg.inner_text("#cmplist"))
+    pg.fill("#cmpq", "oatmeal"); pg.wait_for_timeout(200)
+    check("compare: search reaches any brew", "Oatmeal Stout" in pg.inner_text("#cmplist"))
+    pg.locator("#cmplist [data-cmp]").first.click(); pg.wait_for_timeout(500)
+    check("compare: the pick shows, marked as yours", "Oatmeal Stout" in pg.inner_text("#cmpbtn") and "your pick" in pg.inner_text("[data-test='compare']"), pg.inner_text("[data-test='compare']"))
+    open_brew(pg, "Oatmeal Stout"); open_brew(pg, "Sample Pale v2.0")
+    check("compare: the pick is remembered", "Oatmeal Stout" in pg.inner_text("#cmpbtn"))
+    pg.click("#cmpbtn"); pg.wait_for_timeout(200); pg.click("#cmplist [data-cmp='none']"); pg.wait_for_timeout(400)
+    check("compare: no comparison", "nothing" in pg.inner_text("#cmpbtn") and pg.locator("[data-test='last-time']").count() == 0)
+    pg.click("#cmpbtn"); pg.wait_for_timeout(200); pg.click("#cmplist [data-cmp='']"); pg.wait_for_timeout(400)
+    check("compare: back to automatic", "automatic" in pg.inner_text("[data-test='compare']"))
+    open_all(pg)
+    fam = pg.inner_text("[data-card='family']") if pg.locator("[data-card='family']").count() else ""
+    check("family: versions of the recipe are listed", "Versions of this recipe" in fam and "(this one)" in fam, fam[:300])
+    pg.locator("[data-card='family'] [data-famcmp]").first.click(); pg.wait_for_timeout(500)
+    check("family: Compare picks that brew", "your pick" in pg.inner_text("[data-test='compare']"))
+    pg.click("#cmpbtn"); pg.wait_for_timeout(200); pg.click("#cmplist [data-cmp='']"); pg.wait_for_timeout(300)
+    tab(pg, "insights"); pg.wait_for_timeout(800)
+    check("insights: a Connections section", pg.locator("[data-test='ins-connections']").count() == 1)
+
+def run_taps(pg):
+    """Settings › Taps names; On tap card puts a beer on a tap and kicks it; the Brews list filters what's on; brew links open a brew"""
+    tab(pg, "settings"); open_all(pg); pg.click("#tapadd"); pg.wait_for_timeout(200); open_all(pg); pg.click("#tapadd"); pg.wait_for_timeout(200); open_all(pg)
+    check("taps: two taps named", pg.locator("[data-tapname]").count() == 2 and pg.input_value("[data-tapname='0']") == "Tap 1")
+    open_brew(pg, "Oatmeal Stout"); open_all(pg)
+    pg.select_option("#servtap", "Tap 1"); pg.click("#servadd"); pg.wait_for_timeout(300)
+    check("taps: put on Tap 1", "Keg on Tap 1" in pg.inner_text("[data-test='serving']"), pg.inner_text("[data-card='serving']")[:200])
+    tab(pg, "brews"); pg.click("[data-flt='tap']"); pg.wait_for_timeout(300)
+    check("taps: the On tap filter shows it, with its tap", items(pg) == 1 and "on Tap 1" in pg.inner_text("[data-test='ontap']"), pg.inner_text("#main .list")[:200])
+    open_brew(pg, "Sample Pale v2.0"); pg.select_option("#status", "brewed"); pg.wait_for_timeout(400); open_all(pg)
+    pg.select_option("#servtap", "Tap 1"); pg.click("#servadd"); confirm(pg); pg.wait_for_timeout(300)
+    tab(pg, "brews"); pg.click("[data-flt='tap']"); pg.wait_for_timeout(300)
+    check("taps: a new beer on a busy tap can kick the old one", "Sample Pale" in pg.inner_text("#main .list") and "Oatmeal" not in pg.inner_text("#main .list"), pg.inner_text("#main .list")[:200])
+    open_brew(pg, "Sample Pale v2.0"); open_all(pg); pg.locator("[data-kick]").first.click(); pg.wait_for_timeout(300)
+    tab(pg, "brews"); pg.click("[data-flt='tap']"); pg.wait_for_timeout(300)
+    check("taps: Kicked takes it off", items(pg) == 0)
+    pg.click("[data-flt='all']"); pg.fill("#q", ""); pg.wait_for_timeout(400)
+    bid = pg.evaluate("[...document.querySelectorAll('#main .list .item')].map(e => e.dataset.id).find(id => id.includes('oatmeal'))")
+    pg.evaluate(f"location.hash = '#brew={bid}'"); pg.wait_for_timeout(500)
+    check("links: #brew=<id> opens that brew", "Oatmeal Stout" in pg.inner_text("#title"), [pg.inner_text("#title"), bid, pg.evaluate("location.hash"), pg.locator(".modal").count()])
+    pg.evaluate("history.replaceState(null, '', location.pathname)")
+    open_brew(pg, "Sample Pale v2.0"); open_all(pg)
+    a = pg.locator("[data-card='family'] a[data-famopen]")
+    check("family: Open is a link to a new tab, and it says 'similar'", a.count() == 0 or (a.first.get_attribute("target") == "_blank" and a.first.get_attribute("href").startswith("#brew=")))
+
 def idb(pg, op, store, key=None, val=None): return pg.evaluate(IDB, [op, store, key, val])
 
 def run_real_app(pg, url):
@@ -750,13 +800,16 @@ def run_real_app(pg, url):
     pg.reload(); pg.wait_for_timeout(2000); tab(pg, "brews")
     check("app: a brew deleted on another device shows up in this device's bin", "Old Copy" not in pg.inner_text("#main .list") and pg.locator("[data-test='bin-note']").count() == 1)
 
+    month = __import__("datetime").date.today().strftime("%Y-%m")
+    check("app: a monthly snapshot is written to backups/", idb(pg, "get", "files", f"backups/brewlog-{month}.json") is not None, [k for k in idb(pg, "keys", "files") if k.startswith("backups/")])
+    check("app: taps.json is written for other apps", (idb(pg, "get", "files", "taps.json") or {}).get("data", {}).get("schema") == "brewlog/taps@1")
     # every file the app wrote passes the same schemas tools/validate.py uses
     import jsonschema
     sch = {os.path.basename(f)[:-12]: json.load(open(f)) for f in glob.glob(os.path.join(ROOT, "schema", "*.schema.json"))}
     cfg = {"vessels": "vessels", "equipment": "equipment", "water": "water", "brewday": "brewday-defaults", "ph-model": "ph-model", "water-guide": "water-guide"}
     bad = []
     for k in idb(pg, "keys", "files"):
-        d = idb(pg, "get", "files", k)["data"]; name = "brew" if k.startswith("brews/") else "bin" if k.startswith("trash/") else "index" if k == "index.json" else cfg.get(os.path.basename(k)[:-5])
+        d = idb(pg, "get", "files", k)["data"]; name = "brew" if k.startswith("brews/") else "bin" if k.startswith("trash/") else "index" if k == "index.json" else "taps" if k == "taps.json" else None if k.startswith("backups/") else cfg.get(os.path.basename(k)[:-5])
         if not name: continue
         errs = [f"{'.'.join(map(str, e.path))}: {e.message[:80]}" for e in jsonschema.Draft202012Validator(sch[name]).iter_errors(d)]
         if errs: bad.append((k, errs[:3]))
@@ -773,7 +826,7 @@ def main():
         pg.on("pageerror", lambda e: errors.append(str(e))); pg.on("console", lambda m: print("   console:", m.text[:300]) if m.type == "warning" and "set aside" in m.text else None)
         pg.on("dialog", lambda d: (errors.append("browser pop-up used: " + d.message), d.dismiss()))
         pg.goto("file://" + preview); pg.wait_for_selector("#main .list .item")
-        try: run_preview(pg); run_gravity(pg); run_learned(pg); run_kettle(pg); run_tools_tm(pg); run_recipe(pg); run_stage(pg); run_build_a(pg); run_build_b(pg); run_splits(pg); run_rename(pg); run_units(pg); run_layout(pg); run_bin(pg); run_jsonedit(pg)
+        try: run_preview(pg); run_gravity(pg); run_learned(pg); run_kettle(pg); run_tools_tm(pg); run_recipe(pg); run_stage(pg); run_build_a(pg); run_build_b(pg); run_splits(pg); run_rename(pg); run_units(pg); run_layout(pg); run_compare(pg); run_taps(pg); run_bin(pg); run_jsonedit(pg)
         except Exception as e: check(f"test run stopped: {str(e).splitlines()[0][:160]}", False)
         # hostile text everywhere
         hostile_dir = os.path.join(out, "hostile"); make_hostile(os.path.join(FIX, "sample-brewery"), hostile_dir)

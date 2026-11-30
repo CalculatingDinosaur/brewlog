@@ -35,6 +35,8 @@ def main():
         rel = os.path.relpath(f, d).replace(os.sep, "/"); x = json.load(open(f)); check(schema("bin"), x, rel)
         if isinstance(x.get("brew"), dict): check(bv, x["brew"], rel + " (brew)")
         if os.path.basename(rel) != f"{x.get('id')}.json": errors.append(f"{rel}: file name does not match id {x.get('id')}")
+    tp = os.path.join(d, "taps.json")                                 # what's on tap, written for other apps
+    if os.path.exists(tp): check(schema("taps"), json.load(open(tp)), "taps.json")
     cfg = {}
     for name, sch in CONFIG_SCHEMA.items():
         p = os.path.join(d, "config", f"{name}.json")

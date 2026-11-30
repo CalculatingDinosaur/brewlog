@@ -17,6 +17,7 @@ import { $, lsGet, lsSet, today } from "../util.js";
 
 import { brewPath, indexEntry } from "../core/indexentry.js";
 import { BIN_FOLDER, binEntry, binPath, planBinPull } from "../core/bin.js";
+import { tapsFile } from "../core/taps.js";
 const byDateDesc = (a, c) => (c.date || "").localeCompare(a.date || "");
 
 export const Store = {
@@ -253,10 +254,15 @@ export const Store = {
     }
     this.rebuildIndex();
     try { this.revs["index.json"] = await c.write("index.json", this.index, {}); } catch (e) { console.warn("index.json not written", e); }   // a cache for other tools
+    /* taps.json: what's on tap, for other apps (a kegerator display); written only when it changes */
+    const taps = tapsFile(this.all(), Config.get("brewday").taps || [], today()), tapsText = JSON.stringify(taps);
+    if (tapsText !== lsGet("tapsWritten", null)) {
+      try { this.revs["taps.json"] = await c.write("taps.json", taps, {}); lsSet("tapsWritten", tapsText); } catch (e) { console.warn("taps.json not written", e); }
+    }
     await this.saveMeta();
   },
   /* After switching storage: everything here is new to the new place, so it is all sent (merging with anything already there) */
-  async startFresh() { this.revs = {}; this.bases.clear(); await LocalDB.clear("bases"); this.pending = []; this.deleted = []; this.binOps = this.bin.map(e => ({ op: "put", id: e.id })); Config.pending = [...CONFIG_FILES]; lsSet("config:pending", Config.pending); await this.saveMeta(); },
+  async startFresh() { lsSet("tapsWritten", null); lsSet("snapMonth", null); this.revs = {}; this.bases.clear(); await LocalDB.clear("bases"); this.pending = []; this.deleted = []; this.binOps = this.bin.map(e => ({ op: "put", id: e.id })); Config.pending = [...CONFIG_FILES]; lsSet("config:pending", Config.pending); await this.saveMeta(); },
 };
 
 /* One-time move of older versions' localStorage copies into IndexedDB */
@@ -285,11 +291,18 @@ export function scheduleSync(ms = 1500) {
   if (PREVIEW) { Store.pending = []; Config.pending = []; return showSync(); }
   clearTimeout(syncTimer); syncTimer = setTimeout(sync, ms); showSync();
 }
+/* jobs run after each successful sync, with the connector (registered at start-up, so this file needn't know them) */
+const afterSync = [];
+export function onAfterSync(fn) { afterSync.push(fn); }
 export async function sync() {
   const c = activeConnector();
   if (!c?.isConnected() || !navigator.onLine) return showSync();
   showSync("Syncing…");
-  try { await Store.pull((d, n) => n > 10 && showSync(`Downloading ${d} of ${n}…`)); await Store.push(); showSync(); }
+  try {
+    await Store.pull((d, n) => n > 10 && showSync(`Downloading ${d} of ${n}…`)); await Store.push();
+    for (const f of afterSync) { try { await f(c); } catch (e) { console.warn("after sync:", e); } }   // e.g. the monthly snapshot
+    showSync();
+  }
   catch (e) { console.error(e); showSync("Sync failed — will retry"); setTimeout(() => scheduleSync(0), 30000); }
 }
 export function showSync(msg) {

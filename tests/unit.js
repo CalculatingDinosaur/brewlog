@@ -31,6 +31,9 @@ import { blankSplit, splitRecipe, splitsGal, removeSplit } from "../src/core/spl
 import { setUnitsSource, qty, qtyFixed, deltaQty, toShown, fromShown, unitField, hopAmount, ratioUnit } from "../src/core/units.js";
 import { binEntry, binPath, planBinPull, binOrder } from "../src/core/bin.js";
 import { checkBrewEdit, diffPaths, changeLine } from "../src/core/jsonedit.js";
+import { billShares, grainSimilarity, recipeChanges, lineageOf, relativesOf, twinsUnderOtherNames, yeastFamily } from "../src/core/connections.js";
+import { tapsFile, servingNow, onTap, sinceText, daysBetween } from "../src/core/taps.js";
+import { snapshotsToRemove } from "../src/data/snapshots.js";
 import { spargeMethodOf, methodFromMashName, stepsFor, fullVolumeStrike, AUTOMATED_STEPS } from "../src/core/process.js";
 import { resultsFor } from "../src/core/results.js";
 import { srmColor } from "../src/core/recipe.js";
@@ -595,6 +598,40 @@ test("Edit JSON: bad JSON, a changed id or a schema problem is refused; a used b
   const w = checkBrewEdit(JSON.stringify({ ...V2, batch: 12 }), { ...V2, batch: 11 }, [{ id: "other", batch: 12, name: "Other Ale", date: "2020-01-01" }]);
   eq([w.problems, w.warnings], [[], ["Batch #12 is already used by Other Ale (2020-01-01)"]]);
   eq(diffPaths({ a: 1, updated_at: "x" }, { a: 1, updated_at: "y" }), []);
+});
+test("Connections: grain bills compare by share, lots folded away; doubtful bills are left out", () => {
+  const A = { recipe: { fermentables: [{ name: "Pale Malt (Lot 482)", lb: 8 }, { name: "Crystal 60L", lb: 2 }] } };
+  const B = { recipe: { fermentables: [{ name: "Pale Malt (Lot 61028)", lb: 4 }, { name: "Crystal 60L", lb: 1 }] } };
+  const C = { recipe: { fermentables: [{ name: "Pilsner", lb: 9 }, { name: "Crystal 60L", lb: 1 }] } };
+  eq([grainSimilarity(billShares(A), billShares(B)), grainSimilarity(billShares(A), billShares(C)), billShares({ recipe: { ...A.recipe, approximate: true } })], [1, 0.1, null]);
+});
+test("Connections: what changed between versions, and the family in date order", () => {
+  const v1 = { id: "a", name: "Brown Ale", version: "1", date: "2020-01-01", recipe: { fermentables: [{ name: "Pale", lb: 8 }, { name: "Crystal", lb: 1 }], hops: [{ name: "Fuggle (2019) - Pellet", g: 30 }] }, yeast: { name: "Wyeast 1968" } };
+  const v2 = { id: "b", name: "Brown Ale", version: "2", date: "2021-01-01", recipe: { fermentables: [{ name: "Pale", lb: 8.5 }, { name: "Chocolate", lb: 0.3 }], hops: [{ name: "Fuggle (2020) - Pellet", g: 30 }] }, yeast: { name: "US-05" }, knockout: { og: 1.050 }, fermentation: { fg: 1.012 }, tasting: [{ date: "2021-02-01", overall: 4 }] };
+  const ch = recipeChanges(v1, v2).map(c => `${c.kind}:${c.change}:${c.name || c.to}`);
+  eq(ch.sort(), ["grain:added:Chocolate", "grain:amount:Pale", "grain:dropped:Crystal", "yeast:swap:US-05"]);
+  const line = lineageOf(v2, [v2, { id: "c", name: "Stout", date: "2020-06-01" }, v1]);
+  eq([line.map(x => x.brew.id), line[1].outcome], [["a", "b"], { og: 1.05, fg: 1.012, abv: 5, eff: null, taste: 4 }]);
+});
+test("Connections: relatives, twins under other names, and the yeast family", () => {
+  const bill = [{ name: "Pale", lb: 9 }, { name: "Munich", lb: 1 }];
+  const x = { id: "x", name: "Proxima", recipe: { fermentables: bill } }, y = { id: "y", name: "Proxima Saison", recipe: { fermentables: bill } }, z = { id: "z", name: "Stout", recipe: { fermentables: [{ name: "Pale", lb: 6 }, { name: "Roast", lb: 4 }] }, yeast: { from_brew: "x" } };
+  eq([relativesOf(x, [x, y, z]).map(r => r.brew.id), twinsUnderOtherNames([x, y, z]).map(t => [t.a.id, t.b.id, t.sim])], [["y"], [["x", "y", 1]]]);
+  eq([yeastFamily(z, [x, y, z]).parent.id, yeastFamily(x, [x, y, z]).children.map(c => c.id)], ["x", ["z"]]);
+});
+test("Taps: taps.json lists every named tap in order, empty ones too, then anything on an unnamed tap; it passes its schema", () => {
+  const a = { id: "a", name: "Porter", version: "2.0", batch: 42, date: "2026-06-01", knockout: { og: 1.063 }, fermentation: { fg: 1.007 }, recipe: { est: { ibu: 65, srm: 28.4 }, style: { name: "Robust Porter" } },
+    serving: [{ kind: "keg", tap: "Tap 2", on: "2026-06-20", kicked: null }] };
+  const b = { id: "b", name: "Helles", date: "2026-05-01", serving: [{ kind: "keg", tap: "Tap 1", on: "2026-05-20", kicked: "2026-06-10" }, { kind: "bottles", tap: null, on: "2026-05-20", kicked: null }] };
+  const f = tapsFile([a, b], ["Tap 1", "Tap 2"], "2026-06-27");
+  eq(f.taps.map(t => [t.tap, t.beer && t.beer.name, t.beer && t.beer.days_on]), [["Tap 1", null, null], ["Tap 2", "Porter", 7], [null, "Helles", 38]]);
+  eq([f.taps[1].beer.abv, f.taps[1].beer.batch, f.taps[1].beer.brewed, f.taps[2].beer.kind], [7.4, 42, "2026-06-01", "bottles"]);
+  eq([servingNow(b).length, onTap([a, b], "Tap 2").brew.id, onTap([a, b], "Tap 1"), sinceText(3), sinceText(21), sinceText(120)], [1, "a", null, "3 days", "3 weeks", "4 months"]);
+  eq(checkFile("brew", { ...V2, serving: [{ kind: "keg", tap: "Tap 1", on: "2026-01-01", kicked: null }] }), []);
+});
+test("Snapshots: keep the newest N monthly files, leave anything else alone", () => {
+  eq(snapshotsToRemove(["backups/brewlog-2026-01.json", "backups/brewlog-2026-03.json", "backups/brewlog-2026-02.json", "backups/notes.txt"], 2), ["backups/brewlog-2026-01.json"]);
+  eq([snapshotsToRemove(["backups/brewlog-2026-01.json"], 12), daysBetween("2026-01-01", "2026-01-15")], [[], 14]);
 });
 const fails = results.filter(r => !r.ok);
 document.getElementById("sum").textContent = `${results.length - fails.length} of ${results.length} passed`;

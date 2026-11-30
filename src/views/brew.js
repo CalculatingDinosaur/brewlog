@@ -11,7 +11,7 @@ import { defaultOpen, orderCards, STEP_CARD } from "../core/stage.js";
 import { nextStepIndex } from "../core/timeline.js";
 import { Config } from "../data/config.js";
 import { S } from "../state.js";
-import { $, esc, fmt, fsg, lsGet, setp, verHTML } from "../util.js";
+import { $, esc, fmt, fsg, lsGet, setp } from "../util.js";
 
 let ctx = null;
 export function brewCtx() { return ctx; }
@@ -78,7 +78,6 @@ export async function viewBrew() {
       <div class="kpi"><div class="l">OG</div><div class="v" data-calc="kog"></div><div class="p">target ${fsg(b.knockout?.expected?.og)}</div></div>
       <div class="kpi"><div class="l">Mash pH</div><div class="v" data-calc="kph"></div><div class="p" data-calc="kphp"></div></div>
     </div>`}
-    ${S.prev ? `<p class="note mt">Comparing with your last ${esc(S.prev.name)}: <b>${esc(S.prev.date)}</b>${verHTML(S.prev.version)}</p>` : `<p class="note mt">No earlier brew-day notes for this recipe.</p>`}
     ${extensions("brew.header").map(h => safely(() => h.render(ctx), failedCard(h.id))).join("")}
   </div>
   ${cards.map(c => `<div class="cardwrap" data-card="${esc(c.id)}">${safely(() => c.render(ctx), failedCard(c.id))}</div>`).join("\n")}`;

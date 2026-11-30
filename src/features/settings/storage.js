@@ -8,6 +8,7 @@ import { ask, download, toast } from "../../ui.js";
 import { $, esc } from "../../util.js";
 import { extend } from "../registry.js";
 import { pickFile } from "../../views/brews.js";
+import { cfgInput } from "../../views/settings.js";
 import { icon } from "../../icons.js";
 
 /* files that didn't pass the checks, so you can fix or delete them */
@@ -31,6 +32,7 @@ export function storageCardHTML() {
     <p class="note">${Store.all().length} brews on this device · ${pendingCount()} changes waiting to sync</p>
     ${problemsHTML()}
     <div class="btns"><button class="btn" id="stbackup">Back up to a file</button><button class="btn" id="strestore">Restore or import…</button></div>
+    ${PREVIEW ? "" : `<div class="grid mt">${cfgInput("brewday", "snapshots_keep", "Monthly snapshots to keep", { ph: "12", hint: "a full backup in backups/ once a month; 0 turns it off" })}</div>`}
   </div>`;
 }
 export function bindStorage(redraw) {

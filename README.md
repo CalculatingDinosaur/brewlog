@@ -163,7 +163,27 @@ Insights keeps a lighter copy of each brew (without the original note text) on t
   upgrade step there, plus a test in `tests/unit.js`.
 - **The app checks every file it reads** against the same schemas (`src/core/schemacheck.js`). A file that doesn't fit is set
   aside, untouched, and listed in Settings › Storage; it is never shown or overwritten. A settings file that doesn't fit falls back to the defaults.
+- **Recycling bin:** a deleted brew moves to `trash/<id>.json` (`brewlog/bin@1`: the whole brew, where it lived, when it was deleted) until it's restored or deleted for good.
+- **Serving:** `serving` on a brew lists its kegs and bottlings (`kind`, `tap`, `split`, `on`, `kicked`); taps are named in `config/brewday.json › taps`.
 - `python3 tools/validate.py --data <folder>` checks every file against its schema and the files against each other.
+
+### taps.json: what's on tap, for other apps
+
+BrewLog writes `taps.json` to the top of your storage folder whenever what's on tap changes (it's built from the brews' `serving`,
+so it's a read-only view: edit the brews, not this file). A kegerator display or any other app can read it. Format
+(`schema/taps.schema.json`, `brewlog/taps@1`):
+
+```json
+{ "schema": "brewlog/taps@1", "updated": "2026-11-30",
+  "taps": [
+    { "tap": "Tap 1", "beer": { "brew_id": "2026-09-12_porter-a1b2", "name": "Porter", "version": "2.0", "batch": 42,
+        "split": null, "style": "Robust Porter", "kind": "keg", "brewed": "2026-09-12", "on_tap": "2026-10-03", "days_on": 58,
+        "og": 1.062, "fg": 1.015, "abv": 6.2, "ibu": 35, "srm": 34, "color": "#2b0a04", "note": null } },
+    { "tap": "Tap 2", "beer": null } ] }
+```
+
+Every tap named in Settings › Taps is listed in your order (`beer: null` when empty), followed by anything pouring without a named tap.
+`days_on` is as of `updated`; a display that runs for days can work it out from `on_tap`. New fields may be added; existing ones keep their meaning.
 
 ## Storage and sync
 
@@ -176,3 +196,5 @@ Insights keeps a lighter copy of each brew (without the original note text) on t
   before writing, and differences are merged three-way (`src/core/merge.js`), asking only when the same value changed on both sides.
   Deletes sync too. `index.json` is written as a cache for other tools; the app rebuilds its own index from the brew files.
 - **Backups**: Settings › Storage › Back up to a file writes every brew and settings file into one JSON file; Restore merges one back in.
+- **Monthly snapshots**: after the first sync each month, the same backup goes to `backups/brewlog-YYYY-MM.json`; the newest 12 are kept
+  (Settings › Storage; 0 turns it off). Restore one with Settings › Storage › Restore or import.
