@@ -123,7 +123,7 @@
       "additionalProperties": {
         "type": "string"
       },
-      "description": "spelling variants folded together when matching rebrews, e.g. {\"colour\": \"Color\"}"
+      "description": "Names that count as the same recipe when comparing: a whole brew name links to another (\"house pale\": \"Pale Ale (House)\"), a single word swaps wherever it appears (\"colour\": \"Color\")"
     },
     "gravity": {
       "type": "object",
@@ -243,6 +243,10 @@
         "json_editor": {
           "type": "boolean",
           "description": "Show Edit JSON on brews"
+        },
+        "aliases": {
+          "type": "boolean",
+          "description": "Show Settings › Name aliases"
         }
       }
     },

@@ -4,7 +4,6 @@ export const SPARGE_METHODS = { fly: "Fly sparge", batch: "Batch sparge", none: 
 export const DEFAULT_ABSORPTION = 0.12;   // gal of water the grain keeps, per lb (a typical value; set it on the profile)
 const SPARGE_STEPS = new Set(["vorlauf", "runnings", "heat_sparge", "sparge_ready", "sparge_start", "sparge_end"]);
 /* cards that don't apply when a machine runs the mash and boil */
-export const MANUAL_ONLY_CARDS = new Set(["weigh-measure", "water", "mash", "lauter", "boil"]);
 /* a short brew day for automated systems, used until the profile has its own steps */
 export const AUTOMATED_STEPS = [
   { type: "mash_in", label: "Started the brew" }, { type: "flameout", label: "Brew finished" },

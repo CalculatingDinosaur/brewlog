@@ -5,7 +5,7 @@ import { applyAliases } from "../util.js";
 /* Group recipe names across versions and annotations: "Ruby Red v2 (anniversary batch)" → "Ruby Red".
    `aliases` (config/brewday.json › name_aliases) folds spelling variants together, e.g. { "colour": "Color" }. */
 export function familyName(s, aliases = {}) {
-  const t = (s || "").replace(/\(.*?\)/g, " ").replace(/\s+-\s+.*$/, "").replace(/\bv\d+(\.\d+)?\b/gi, "").replace(/\s*&\s*.*$/, "");
+  const t = applyAliases(s, aliases).replace(/\(.*?\)/g, " ").replace(/\s+-\s+.*$/, "").replace(/\bv\d+(\.\d+)?\b/gi, "").replace(/\s*&\s*.*$/, "");
   return applyAliases(t, aliases).replace(/\s+/g, " ").trim();
 }
 

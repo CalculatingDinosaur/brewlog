@@ -31,7 +31,7 @@ export function outcomeText(o) {
 
 let memo = { key: null, value: null };
 function familyOf(b) {
-  const k = `${b.id}|${b.name}|${Store.version}`;
+  const k = `${b.id}|${b.name}|${Store.version}|${JSON.stringify(Config.get("brewday").name_aliases || {})}`;   // aliases change who's family
   if (memo.key === k) return memo.value;
   const brews = Store.all().map(x => x.id === b.id ? b : x), aliases = Config.get("brewday").name_aliases || {};
   const value = { line: lineageOf(b, brews, { aliases, effOf: mashEffOf }), rel: relativesOf(b, brews, { aliases }), yeast: yeastFamily(b, brews) };

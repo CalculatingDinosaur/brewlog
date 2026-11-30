@@ -14,7 +14,15 @@ export const today = () => new Date().toISOString().slice(0, 10);
 export const hhmm = (d = new Date()) => d.toTimeString().slice(0, 5);
 export const slug = s => s.toLowerCase().replace(/[^a-z0-9.]+/g, "-").replace(/^-|-$/g, "");
 /* Recipe-name key for matching rebrews. `aliases` (Settings › brew-day defaults) maps spelling variants: { "colour": "color" } */
-export const applyAliases = (s, aliases = {}) => Object.entries(aliases || {}).reduce((t, [k, v]) => t.replace(new RegExp(`\\b${k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "gi"), v), s || "");
+/* Name aliases (Settings › Name aliases): an entry whose left side is a whole brew name links that name to another
+   ("house pale" → "Pale Ale (House)"); otherwise each entry swaps a word wherever it appears ("colour" → "Color").
+   Used only when comparing names; what's shown never changes. */
+const aliasKey = s => String(s || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+export const applyAliases = (s, aliases = {}) => {
+  const whole = Object.entries(aliases || {}).find(([k]) => aliasKey(k) && aliasKey(k) === aliasKey(s));
+  if (whole) return whole[1];
+  return Object.entries(aliases || {}).reduce((t, [k, v]) => t.replace(new RegExp(`(^|[^\\w])${k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\w])`, "gi"), (m, pre) => pre + v), s || "");
+};
 export const normName = (s, aliases = {}) => applyAliases(s, aliases).toLowerCase().replace(/[^a-z0-9]/g, "");
 const BAD_KEY = k => k === "__proto__" || k === "constructor" || k === "prototype";
 export function getp(o, p) { return p.split(".").reduce((a, k) => a == null || BAD_KEY(k) ? undefined : a[k], o); }

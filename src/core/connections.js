@@ -49,9 +49,23 @@ export function grainSimilarity(a, c) {
 export function hopKey(name) {
   let t = hopName(name).replace(/\bhome-?grown\b/gi, " ")
     .split(/\s+/).filter(w => !/^(19|20)\d{2}$/.test(w) && !(/\d/.test(w) && /[a-z-]/i.test(w) && w.replace(/\D/g, "").length >= 3)).join(" ");   // years, lot codes
-  t = t.replace(/[\s\-–]+$/, "").replace(/\s+-\s+/g, " ").replace(/\s+/g, " ").trim().replace(/\bhallertauer\b/i, "Hallertau");
+  t = t.replace(/[\s\-–]+$/, "").replace(/\s+-\s+/g, " ").replace(/\s+/g, " ").trim().replace(/\bhallertauer\b/i, "Hallertau").replace(/^czech\s+saaz$/i, "Saaz");
   if (/goldings/i.test(t)) t = /\b(u\.?s\.?|american)\b/i.test(t) ? "US Goldings" : /\bb\.?c\.?\b/i.test(t) ? "BC Goldings" : "East Kent Goldings";
   return t;
+}
+/* Related varieties (one family, e.g. East Kent and US Goldings): similar but not the same, so they count half */
+const HOP_FAMILIES = [["goldings", /goldings/i], ["hallertau", /hallertau|mittelfr|hersbruck/i], ["tettnang", /tettnang/i], ["fuggle", /fuggle/i], ["saaz", /saaz/i]];
+export const hopFamily = key => (HOP_FAMILIES.find(([, re]) => re.test(key)) || [null])[0];
+export function hopSimilarity(a, c) {
+  if (!a || !c) return null;
+  let same = 0; const ra = {}, rc = {};
+  for (const k of new Set([...Object.keys(a), ...Object.keys(c)])) {
+    const m = Math.min(a[k] || 0, c[k] || 0); same += m;
+    const f = hopFamily(k); if (!f) continue;
+    ra[f] = (ra[f] || 0) + (a[k] || 0) - m; rc[f] = (rc[f] || 0) + (c[k] || 0) - m;
+  }
+  let kin = 0; for (const f in ra) kin += Math.min(ra[f], rc[f] || 0);
+  return Math.round((same + kin / 2) * 1000) / 1000;
 }
 /* hop bill as shares of total weight, by variety (year, form and lot folded away) */
 export function hopShares(b) {
@@ -66,7 +80,7 @@ export const brewFeatures = b => ({ grain: billShares(b), hops: hopShares(b), ib
    A part one of the brews lacks is left out and the rest count for more. null without grain bills to compare. */
 export function similarityOf(fa, fb) {
   const grain = grainSimilarity(fa.grain, fb.grain); if (grain == null) return null;
-  const hops = fa.hops && fb.hops ? grainSimilarity(fa.hops, fb.hops) : null;
+  const hops = fa.hops && fb.hops ? hopSimilarity(fa.hops, fb.hops) : null;
   const ibu = fa.ibu && fb.ibu ? Math.min(fa.ibu, fb.ibu) / Math.max(fa.ibu, fb.ibu) : null;
   const parts = [[0.6, grain], [0.2, hops], [0.2, ibu]].filter(([, v]) => v != null);
   const sim = parts.reduce((a, [w, v]) => a + w * v, 0) / parts.reduce((a, [w]) => a + w, 0);

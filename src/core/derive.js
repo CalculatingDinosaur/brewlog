@@ -3,6 +3,11 @@
 import { countDensity, starterMlFor } from "./yeastcount.js";
 import { B } from "./brewmath.js";
 
+/* Automated systems (a PicoBrew Z, say) mash and boil in the same keg, so no sugar is lost between them: with no pre-boil
+   reading, the end-of-boil OG and volume give the mash efficiency. main.js says which equipment ids are automated. */
+let sameVesselSource = () => false;
+export function setSameVesselSource(fn) { sameVesselSource = typeof fn === "function" ? fn : () => false; }
+
 const rnd = (v, d = 1) => v == null || !Number.isFinite(v) ? null : +v.toFixed(d);
 /* thermalMassTable: [[grain °F, thermal mass], …] from brew-day settings */
 /* opts.fullVolumeGal: no sparge — all the water goes in at mash-in, so the strike volume and its (thin) ratio come from that */
@@ -16,7 +21,7 @@ export function derive(b, thermalMassTable = [], opts = {}) {
   const density = countDensity(y.count);   // a hemocytometer count, if you entered one
   const cells = y.pitch_rate && rateOg && rateGal ? Math.round(B.cellsNeeded(y.pitch_rate, rateGal, rateOg)) : null;
   return {
-    mash_eff: rnd(B.eff(ferms, pre.gal, pre.sg), 1),
+    mash_eff: rnd(B.eff(ferms, pre.gal, pre.sg) ?? (sameVesselSource(b.system) ? B.eff(ferms, ko.gal, og) : null), 1),
     house_eff: rnd(B.eff(ferms, ko.gal, og), 1),
     att: rnd(B.atten(og, fg), 1), abv: rnd(B.abv(og, fg), 2),
     tm_suggested: tmSuggested,

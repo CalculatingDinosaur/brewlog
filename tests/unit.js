@@ -7,7 +7,7 @@ import { waterIons, residualAlk, maltClass, predictMashPH, lacticForTarget } fro
 import { parseBeerXML } from "../src/core/beerxml.js";
 import { clock12, evDetails, nextStepIndex } from "../src/core/timeline.js";
 import { upgradeBrew, upgradeConfig, eventType, time24, hoursFrom, BREW_SCHEMA, EVENT_TYPES } from "../src/core/migrate.js";
-import { derive } from "../src/core/derive.js";
+import { derive, setSameVesselSource } from "../src/core/derive.js";
 import { planPull, idFromPath } from "../src/core/syncplan.js";
 import { DropboxConnector } from "../src/data/connectors/dropbox.js";
 import { Dbx } from "../src/data/dropbox.js";
@@ -31,7 +31,7 @@ import { blankSplit, splitRecipe, splitsGal, removeSplit } from "../src/core/spl
 import { setUnitsSource, qty, qtyFixed, deltaQty, toShown, fromShown, unitField, hopAmount, ratioUnit } from "../src/core/units.js";
 import { binEntry, binPath, planBinPull, binOrder } from "../src/core/bin.js";
 import { checkBrewEdit, diffPaths, changeLine } from "../src/core/jsonedit.js";
-import { billShares, grainSimilarity, recipeChanges, lineageOf, relativesOf, twinsUnderOtherNames, yeastFamily, maltType, hopKey, brewSimilarity } from "../src/core/connections.js";
+import { hopSimilarity, billShares, grainSimilarity, recipeChanges, lineageOf, relativesOf, twinsUnderOtherNames, yeastFamily, maltType, hopKey, brewSimilarity } from "../src/core/connections.js";
 import { tapsFile, servingNow, onTap, sinceText, daysBetween } from "../src/core/taps.js";
 import { snapshotsToRemove } from "../src/data/snapshots.js";
 import { spargeMethodOf, methodFromMashName, stepsFor, fullVolumeStrike, AUTOMATED_STEPS } from "../src/core/process.js";
@@ -529,6 +529,15 @@ test("Process: sparge method from the brew, else its equipment, else none for au
   eq([spargeMethodOf({}, null), spargeMethodOf({}, { type: "automated" }), spargeMethodOf({}, { sparge: "batch" }), spargeMethodOf({ lauter: { sparge_method: "none" } }, { sparge: "fly" })], ["fly", "none", "batch", "none"]);
   eq(["Single Infusion, Light Body, Batch Sparge", "BIAB, Medium Body", "Single Infusion, Light Body, No Mash Out"].map(methodFromMashName), ["batch", "none", null]);
 });
+test("Derive: on automated equipment, mash efficiency falls back to the end-of-boil reading; a pre-boil reading wins", () => {
+  const ferms = [{ name: "Pale", lb: 10, potential_sg: 1.037 }], ko = { og: 1.05, gal: 5.55 };
+  setSameVesselSource(id => id === "machine");
+  const auto = derive({ system: "machine", recipe: { fermentables: ferms }, knockout: ko }).mash_eff;
+  const manual = derive({ system: "kettle", recipe: { fermentables: ferms }, knockout: ko }).mash_eff;
+  const pre = derive({ system: "machine", recipe: { fermentables: ferms }, knockout: ko, lauter: { preboil_actual: { gal: 6, sg: 1.04 } } }).mash_eff;
+  setSameVesselSource(null);
+  eq([auto, manual, pre], [75, null, 64.9]);
+});
 test("Process: steps — the equipment's own list, the short automated list, or the default; no sparge steps without a sparge", () => {
   const d = [{ type: "heat_strike", label: "a" }, { type: "vorlauf", label: "b" }, { type: "sparge_start", label: "c" }, { type: "boil_start", label: "d" }];
   eq([stepsFor(null, d).length, stepsFor(null, d, "none").map(e => e.type), stepsFor({ type: "automated" }, d), stepsFor({ events: [{ type: "other", label: "x" }] }, d).length],
@@ -615,7 +624,7 @@ test("Connections: what changed between versions, and the family in date order",
 });
 test("Connections: relatives, twins under other names, and the yeast family", () => {
   const bill = [{ name: "Pale", lb: 9 }, { name: "Munich", lb: 1 }];
-  const x = { id: "x", name: "Proxima", recipe: { fermentables: bill } }, y = { id: "y", name: "Proxima Saison", recipe: { fermentables: bill } }, z = { id: "z", name: "Stout", recipe: { fermentables: [{ name: "Pale", lb: 6 }, { name: "Roast", lb: 4 }] }, yeast: { from_brew: "x" } };
+  const x = { id: "x", name: "Lager", recipe: { fermentables: bill } }, y = { id: "y", name: "Lager Classic", recipe: { fermentables: bill } }, z = { id: "z", name: "Stout", recipe: { fermentables: [{ name: "Pale", lb: 6 }, { name: "Roast", lb: 4 }] }, yeast: { from_brew: "x" } };
   eq([relativesOf(x, [x, y, z]).map(r => r.brew.id), twinsUnderOtherNames([x, y, z]).map(t => [t.a.id, t.b.id, t.sim])], [["y"], [["x", "y", 1]]]);
   eq([yeastFamily(z, [x, y, z]).parent.id, yeastFamily(x, [x, y, z]).children.map(c => c.id)], ["x", ["z"]]);
 });
@@ -654,6 +663,14 @@ test("Results: the efficiency target goes on mash or brewhouse, as the equipment
   const b = { recipe: { efficiency_target_pct: 84 }, efficiency: { mash_pct: 82, brewhouse_pct: 74 } };
   const r1 = resultsFor(b), r2 = resultsFor(b, { effIs: "mash" }), get = (r, k) => r.find(x => x.key === k);
   eq([get(r1, "house").sub, get(r1, "mash").sub, get(r2, "mash").sub, get(r2, "mash").state, get(r2, "house").sub], ["target 84%", undefined, "target 84%", "ok", undefined]);
+});
+test("Hops: related varieties (one family) count half; Czech Saaz is Saaz", () => {
+  eq([hopSimilarity({ "east kent goldings": 1 }, { "us goldings": 1 }), hopSimilarity({ "east kent goldings": 0.5, cascade: 0.5 }, { "us goldings": 0.5, cascade: 0.5 }), hopSimilarity({ cascade: 1 }, { mosaic: 1 }), hopKey("Czech Saaz")], [0.5, 0.75, 0, "Saaz"]);
+});
+test("Aliases: a whole name links to another; a word swaps wherever it appears; display untouched", () => {
+  const al = { colour: "Color", "house pale": "Pale Ale (House)" };
+  eq([normName("Colour Ale", al), normName("House Pale", al) === normName("Pale Ale (House)", al), familyName("House Pale v2", al), familyName("Pale Ale (House)", al), normName("Housemade Pale", al)],
+     ["colorale", true, "Pale Ale", "Pale Ale", "housemadepale"]);
 });
 const fails = results.filter(r => !r.ok);
 document.getElementById("sum").textContent = `${results.length - fails.length} of ${results.length} passed`;

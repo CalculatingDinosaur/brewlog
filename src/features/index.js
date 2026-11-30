@@ -31,6 +31,7 @@ import "./settings/equipment.js";
 import "./settings/taps.js";
 import "./settings/water.js";
 import "./settings/phmodel.js";
+import "./settings/aliases.js";
 import "./settings/advanced.js";
 import "./settings/about.js";
 import "./insights/numbers.js";
