@@ -736,29 +736,6 @@ def run_taps(pg):
     a = pg.locator("[data-card='family'] a[data-famopen]")
     check("family: Open is a link to a new tab, and it says 'similar'", a.count() == 0 or (a.first.get_attribute("target") == "_blank" and a.first.get_attribute("href").startswith("#brew=")))
 
-def run_equipment_switch(pg):
-    """The selected equipment decides: planned volumes follow it, typed ones are asked about, and the note names it"""
-    tab(pg, "settings"); open_all(pg); pg.locator("[data-eqchange]").first.click()
-    pg.wait_for_selector(".modal #askv"); pg.fill(".modal #askv", "Small Rig"); pg.click(".modal [data-a='1']")
-    pg.wait_for_selector(".modal #askv"); pg.click(".modal [data-a='1']"); pg.wait_for_timeout(300); open_all(pg)
-    box = pg.locator("[data-test='profile-small-rig'] [data-cfg$='.boil_size_gal']"); box.fill("4"); box.press("Tab"); pg.wait_for_timeout(200)
-    open_brew(pg, "Sample Pale v2.0"); open_all(pg)
-    sys_id = pg.evaluate("[...document.querySelectorAll('#system option')].find(o => o.textContent.includes('Small Rig')).value")
-    pg.select_option("#system", sys_id); pg.wait_for_timeout(300)
-    if pg.locator(".modal").count(): pg.click(".modal [data-a='1']"); pg.wait_for_timeout(300)
-    open_all(pg)
-    check("equipment: the Knockout note names the selected equipment", "Expected from Small Rig" in pg.inner_text("[data-card='knockout']"), pg.inner_text("[data-card='knockout']")[:160])
-    pre = pg.input_value("[data-p='lauter.preboil_expected.gal']")
-    check("equipment: planned pre-boil follows it", pre == "4", pre)
-    setf(pg, "knockout.expected.gal", "3.33"); pg.wait_for_timeout(200)
-    first = pg.evaluate("document.querySelector('#system option:not([value=\"\"])').value")
-    pg.select_option("#system", first); pg.wait_for_timeout(300)
-    asked = pg.locator(".modal").count() == 1 and "Expected post-boil" in pg.inner_text(".modal")
-    if asked: pg.click(".modal [data-a='0']"); pg.wait_for_timeout(300)
-    open_all(pg)
-    check("equipment: a number you typed is asked about, and Keep mine keeps it", asked and pg.input_value("[data-p='knockout.expected.gal']") == "3.33",
-          [asked, pg.input_value("[data-p='knockout.expected.gal']")])
-
 def idb(pg, op, store, key=None, val=None): return pg.evaluate(IDB, [op, store, key, val])
 
 def run_real_app(pg, url):
@@ -854,7 +831,7 @@ def main():
         pg.on("pageerror", lambda e: errors.append(str(e))); pg.on("console", lambda m: print("   console:", m.text[:300]) if m.type == "warning" and "set aside" in m.text else None)
         pg.on("dialog", lambda d: (errors.append("browser pop-up used: " + d.message), d.dismiss()))
         pg.goto("file://" + preview); pg.wait_for_selector("#main .list .item")
-        try: run_preview(pg); run_gravity(pg); run_learned(pg); run_kettle(pg); run_tools_tm(pg); run_recipe(pg); run_stage(pg); run_build_a(pg); run_build_b(pg); run_splits(pg); run_rename(pg); run_units(pg); run_layout(pg); run_compare(pg); run_equipment_switch(pg); run_taps(pg); run_bin(pg); run_jsonedit(pg)
+        try: run_preview(pg); run_gravity(pg); run_learned(pg); run_kettle(pg); run_tools_tm(pg); run_recipe(pg); run_stage(pg); run_build_a(pg); run_build_b(pg); run_splits(pg); run_rename(pg); run_units(pg); run_layout(pg); run_compare(pg); run_taps(pg); run_bin(pg); run_jsonedit(pg)
         except Exception as e: check(f"test run stopped: {str(e).splitlines()[0][:160]}", False)
         # hostile text everywhere
         hostile_dir = os.path.join(out, "hostile"); make_hostile(os.path.join(FIX, "sample-brewery"), hostile_dir)

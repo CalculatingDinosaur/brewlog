@@ -1,13 +1,11 @@
 /* The brew screen: a top card (date, status, favorite, undo/redo, key numbers) plus whatever features register
    (see src/features/registry.js). Each card lives in src/features/brew/. */
-import { equipmentSwitch, processFor, calibration, previousOf, recompute, setStatus, titleHTML } from "../brew.js";
+import { processFor, calibration, previousOf, recompute, setStatus, titleHTML } from "../brew.js";
 import { mashEffOf } from "../core/derive.js";
 import { Store } from "../data/store.js";
 import { bindInputs, commit, field, redo, setCurrent, showRename, undo, updUndo } from "../editing.js";
 import { extensions, failedCard, safely } from "../features/registry.js";
 import { MANUAL_ONLY_CARDS, effTargetIs } from "../core/process.js";
-import { qty } from "../core/units.js";
-import { ask } from "../ui.js";
 import { resultsFor } from "../core/results.js";
 import { defaultOpen, orderCards, STEP_CARD } from "../core/stage.js";
 import { nextStepIndex } from "../core/timeline.js";
@@ -96,16 +94,7 @@ export async function viewBrew() {
   for (const c of cards) safely(() => c.bind?.(ctx));
   renderCalcs(); updUndo();
   $("#status").onchange = e => { setStatus(S.cur, e.target.value); commit(); viewBrew(); };
-  $("#system").onchange = async e => {   // expected volumes, strike temp and learning follow the profile
-    const next = e.target.value || null, { auto, asks } = equipmentSwitch(S.cur, next);
-    S.cur.system = next; for (const c of auto) setp(S.cur, c.path, c.to);
-    if (asks.length) {
-      const name = Config.get("equipment").systems.find(x => x.id === next)?.name || "this equipment", v = x => x == null ? "–" : qty("volume", x, 2);
-      if (await ask(`Update planned numbers for ${name}?\n\n${asks.map(c => `${c.label}: ${v(c.from)} → ${v(c.to)}`).join("\n")}\n\nYou typed these; actual readings aren't changed either way.`, { ok: "Update", cancel: "Keep mine" }))
-        for (const c of asks) setp(S.cur, c.path, c.to);
-    }
-    commit(); viewBrew();
-  };
+  $("#system").onchange = e => { S.cur.system = e.target.value || null; commit(); viewBrew(); };   // expected volumes, strike temp and learning follow the profile
   $("#fav").onclick = () => { S.cur.favorite = !S.cur.favorite; commit(); viewBrew(); };
   m.querySelectorAll("[data-sel]").forEach(el => el.onchange = () => { setp(S.cur, el.dataset.sel, el.value || null); commit(); });
   $("#undo").onclick = undo; $("#redo").onclick = redo;

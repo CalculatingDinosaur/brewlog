@@ -1,7 +1,7 @@
 // BrewLog service worker: keeps the app usable offline. Dropbox calls always go to the network.
 // Network-first: every app file fetched while online is cached, so updates arrive as soon as you're online.
 // Bump CACHE when releasing so old copies are cleared.
-const CACHE = "brewlog-v28";
+const CACHE = "brewlog-v27";
 const SHELL = ["./", "index.html", "styles.css", "manifest.webmanifest", "icon.svg", "icon-192.png", "icon-512.png", "src/main.js"];
 self.addEventListener("install", e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())));
 self.addEventListener("activate", e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
